@@ -640,7 +640,7 @@ let STATE = {
   loadingSetup: true,
   branch: getSavedBranch(),
 };
-let ui = { editingStudentId: null, attDate: null, feeMonth: null, attCache:{}, deleteConfirmId:null, loginBranch: null, selectMode: false, selectedIds: [], deleteSelectedConfirm: false };
+let ui = { editingStudentId: null, attDate: null, feeMonth: null, attCache:{}, deleteConfirmId:null, loginBranch: null, selectMode: false, selectedIds: [], deleteSelectedConfirm: false, studentSearch: '', studentClassFilter: '' };
 
 function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
 function monthStr(){ return todayStr().slice(0,7); }
@@ -894,8 +894,17 @@ function toggleStudentSelection(id){
   if(i === -1){ ui.selectedIds.push(id); } else { ui.selectedIds.splice(i,1); }
   render();
 }
+function filteredStudents(){
+  const q = (ui.studentSearch||'').trim().toLowerCase();
+  const kf = ui.studentClassFilter || '';
+  return STATE.students.filter(s=>{
+    if(kf && String(s.klass||'') !== kf) return false;
+    if(!q) return true;
+    return [s.name, s.father, s.phone].some(v=> String(v||'').toLowerCase().includes(q));
+  });
+}
 function selectAllStudents(){
-  ui.selectedIds = STATE.students.map(s=>s.id);
+  ui.selectedIds = filteredStudents().map(s=>s.id);
   render();
 }
 function clearStudentSelection(){
@@ -980,6 +989,49 @@ function changePassword(e){
   f.reset();
   toast('د ' + BRANCHES[STATE.branch].label + ' پټنوم بدل شو');
   storeSet('settings', STATE.settings); // persists in the background
+}
+
+/* ======================= backup export ======================= */
+function downloadFile(filename, content, type){
+  const blob = new Blob([content], {type: type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+async function exportBackupJSON(){
+  try{
+    toast('بیک اپ جوړیږي…');
+    const attendance = {}, payments = {};
+    const attKeys = await storeListKeys(bk('att:'));
+    for(const k of attKeys){ attendance[k.slice(bk('att:').length)] = await storeGet(k); }
+    const payKeys = await storeListKeys(bk('pay:'));
+    for(const k of payKeys){ payments[k.slice(bk('pay:').length)] = await storeGet(k); }
+    const safeSettings = Object.assign({}, STATE.settings);
+    delete safeSettings.passwords; delete safeSettings.password;
+    const backup = {
+      app: 'Uthman ibn Affan Madrasa Management',
+      branch: STATE.branch,
+      branchLabel: BRANCHES[STATE.branch].label,
+      exportedAt: new Date().toISOString(),
+      students: STATE.students,
+      attendance: attendance,
+      payments: payments,
+      settings: safeSettings
+    };
+    downloadFile('madrasa-backup-' + STATE.branch + '-' + todayStr() + '.json',
+      JSON.stringify(backup, null, 2), 'application/json');
+    toast('بیک اپ ډاونلوډ شو');
+  }catch(e){ toast('بیک اپ جوړ نه شو، بیا هڅه وکړئ'); }
+}
+function exportStudentsCSV(){
+  const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const lines = [['نوم','د پلار نوم','ټولګی','میاشتنۍ فیس','تلیفون'].map(esc).join(',')];
+  STATE.students.forEach(s=> lines.push([s.name, s.father||'', s.klass||'', s.fee, s.phone||''].map(esc).join(',')));
+  downloadFile('madrasa-students-' + STATE.branch + '-' + todayStr() + '.csv',
+    '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  toast('د زده کوونکو لیست ډاونلوډ شو');
 }
 
 /* ======================= navigation ======================= */
@@ -1311,7 +1363,9 @@ function renderDashboard(){
 
 /* ---------- students page ---------- */
 function renderStudentsPage(){
-  const rows = STATE.students.map(s=>{
+  const shownStudents = filteredStudents();
+  const classOptions = [...new Set(STATE.students.map(s=>String(s.klass||'')).filter(Boolean))].sort();
+  const rows = shownStudents.map(s=>{
     const isSelected = ui.selectedIds.includes(s.id);
     return `
     <tr class="${isSelected?'row-selected':''}">
@@ -1332,7 +1386,7 @@ function renderStudentsPage(){
   <div class="page-head"><h1>زده کوونکي</h1><p>د مدرسې د ټولو زده کوونکو لیست</p></div>
   <div class="card">
     <div class="row-between">
-      <div class="muted">${STATE.students.length} زده کوونکي ثبت شوي</div>
+      <div class="muted">${shownStudents.length} / ${STATE.students.length} زده کوونکي ښودل کیږي</div>
       <div style="display:flex; gap:8px;">
         ${STATE.students.length>0 ? `
           <button class="btn btn-outline btn-sm" id="toggle-select-mode-btn">
@@ -1351,8 +1405,18 @@ function renderStudentsPage(){
         <button class="btn btn-danger-outline btn-sm" id="delete-selected-btn" ${ui.selectedIds.length===0?'disabled':''}>${ICONS.trash} غوره شوي حذف کول</button>
       </div>
     ` : ''}
+    ${STATE.students.length>0 ? `
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <input id="student-search-input" type="search" placeholder="🔍 لټون: نوم، د پلار نوم یا تلیفون" value="${escapeHtml(ui.studentSearch||'')}" style="flex:2; min-width:180px; padding:10px 12px; border:1.5px solid var(--border); border-radius:10px; font-family:inherit; font-size:15px;" />
+        <select id="student-class-filter" style="flex:1; min-width:130px; padding:10px 12px; border:1.5px solid var(--border); border-radius:10px; font-family:inherit; font-size:15px; background:#fff;">
+          <option value="" ${!ui.studentClassFilter?'selected':''}>ټول ټولګي</option>
+          ${classOptions.map(k=>`<option value="${escapeHtml(k)}" ${ui.studentClassFilter===k?'selected':''}>${escapeHtml(k)}</option>`).join('')}
+        </select>
+      </div>` : ''}
     ${STATE.students.length===0 ? `
       <div class="empty-state">${ICONS.star}<div>تر اوسه هیڅ زده کوونکی ثبت شوی نه دی</div></div>
+    ` : shownStudents.length===0 ? `
+      <div class="empty-state">${ICONS.star}<div>په دې لټون کې هیڅ زده کوونکی ونه موندل شو</div></div>
     ` : `
       <table class="responsive-table">
         <thead><tr>${ui.selectMode?'<th></th>':''}<th>نوم</th><th>ټولګی</th><th>میاشتنۍ فیس</th><th>تلیفون</th>${!ui.selectMode?'<th></th>':''}</tr></thead>
@@ -1549,6 +1613,14 @@ function renderSettingsPage(){
     </form>
   </div>
   <div class="card">
+    <h2>بیک اپ او ډاونلوډ</h2>
+    <p class="muted">د ${curBranch.label} ټول معلومات (زده کوونکي، حاضري، فیس) په یوه فایل کې ډاونلوډ کړئ. پټنومونه پکې نشته.</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-primary" id="export-backup-btn">⬇️ بشپړ بیک اپ (JSON)</button>
+      <button class="btn btn-outline" id="export-csv-btn">⬇️ د زده کوونکو لیست (Excel/CSV)</button>
+    </div>
+  </div>
+  <div class="card">
     <h2>د ${curBranch.label} پټنوم بدلول</h2>
     <form id="password-form">
       <div class="field"><label>اوسنی پټنوم</label><input name="current" type="password" /></div>
@@ -1609,6 +1681,18 @@ function bindShellEvents(){
   if(cda) cda.addEventListener('click', confirmDeleteSelected);
   const cnda = document.getElementById('cancel-del-all');
   if(cnda) cnda.addEventListener('click', ()=>{ ui.deleteSelectedConfirm=false; render(); });
+  const searchInput = document.getElementById('student-search-input');
+  if(searchInput) searchInput.addEventListener('input', ()=>{
+    ui.studentSearch = searchInput.value;
+    render();
+    const el = document.getElementById('student-search-input');
+    if(el){ el.focus(); const v = el.value; try{ el.setSelectionRange(v.length, v.length); }catch(e){} }
+  });
+  const classFilter = document.getElementById('student-class-filter');
+  if(classFilter) classFilter.addEventListener('change', ()=>{
+    ui.studentClassFilter = classFilter.value;
+    render();
+  });
 
   // dashboard
   const gotoYestBtn = document.getElementById('goto-yesterday-att');
@@ -1654,6 +1738,10 @@ function bindShellEvents(){
   if(setF) setF.addEventListener('submit', updateSettings);
   const pwF = document.getElementById('password-form');
   if(pwF) pwF.addEventListener('submit', changePassword);
+  const backupBtn = document.getElementById('export-backup-btn');
+  if(backupBtn) backupBtn.addEventListener('click', exportBackupJSON);
+  const csvBtn = document.getElementById('export-csv-btn');
+  if(csvBtn) csvBtn.addEventListener('click', exportStudentsCSV);
 }
 
 /* ===== pull down to refresh (shows the splash again) ===== */
@@ -1730,7 +1818,7 @@ t(1.5,'font-size:14px;color:#94a3b8;letter-spacing:1px;margin-top:4px','Welcome 
 t(1.7,'font-size:25px;font-weight:800;color:#fff','Waqar<span style="color:#67e8f9">Design</span> Madrasa')+
 t(2.0,'margin-top:10px;font-size:30px;font-weight:800;letter-spacing:6px;background:linear-gradient(90deg,#60a5fa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent',b.icon+' '+w)+
 t(2.3,'font-family:Amiri,serif;font-size:19px;color:#e2e8f0;margin-top:8px;text-align:center;padding:0 16px',b.label+' — '+b.teacher)+'</div>');};})();</script>
-<script>(function(){var BUILD="2026-11-12-c",shown=false;
+<script>(function(){var BUILD="2026-12-15-search-backup",shown=false;
 function wipe(){var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));
 if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));
 Promise.all(p).catch(function(){}).then(function(){location.reload()});}

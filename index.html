@@ -425,6 +425,30 @@ background-image:linear-gradient(to right,rgba(255,255,255,.03) 1px,transparent 
 .main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}.toast{bottom:calc(98px + env(safe-area-inset-bottom,0px))}}
 #updbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;right:12px;z-index:9500;display:flex;justify-content:space-between;align-items:center;background:#1d4ed8;color:#fff;border-radius:14px;padding:10px 14px;font-weight:600;font-size:14px;box-shadow:0 10px 24px rgba(0,0,0,.4)}
 #updbar button{background:#fde047;color:#111;border:0;border-radius:9px;padding:7px 14px;font:700 13px var(--font-body)}
+/* ===== WhatsApp / receipt / reports ===== */
+.btn-wa{background:#128c4a;color:#fff}.btn-wa:hover{background:#0e733c;color:#fff}
+.fee-actions{display:flex;gap:6px;flex-wrap:wrap}
+.report-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 12px}
+.report-item{background:var(--ivory-dark);border-radius:12px;padding:12px;text-align:center}
+.report-item .num{font-size:19px;font-weight:800;color:#f1f5f9}
+.report-item .label{font-size:12px;color:#a8b5c9;margin-top:2px}
+@media(max-width:720px){.report-grid{grid-template-columns:repeat(2,1fr)}}
+.progress{height:10px;background:var(--ivory-dark);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.progress>div{height:100%;background:linear-gradient(90deg,#2563eb,#06b6d4);border-radius:99px}
+.receipt-modal{max-width:420px}
+#receipt-print-area{background:#fff;color:#111;border:2px dashed #94a3b8;border-radius:12px;padding:20px}
+#receipt-print-area h3{margin:0 0 2px;text-align:center;font-size:19px;color:#111}
+#receipt-print-area .r-sub{text-align:center;color:#475569;font-size:13px;margin-bottom:14px}
+#receipt-print-area .r-row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid #e2e8f0;font-size:14px}
+#receipt-print-area .r-row b{text-align:left}
+#receipt-print-area .r-total{font-size:17px;font-weight:800}
+#receipt-print-area .r-sign{margin-top:26px;display:flex;justify-content:space-between;font-size:13px;color:#334155}
+@media print{
+  body *{visibility:hidden}
+  #receipt-print-area,#receipt-print-area *{visibility:visible}
+  #receipt-print-area{position:absolute;inset:0;border:none;border-radius:0}
+  .no-print{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -643,7 +667,7 @@ let STATE = {
   loadingSetup: true,
   branch: getSavedBranch(),
 };
-let ui = { editingStudentId: null, attDate: null, feeMonth: null, attCache:{}, deleteConfirmId:null, loginBranch: null, selectMode: false, selectedIds: [], deleteSelectedConfirm: false, studentSearch: '', studentClassFilter: '' };
+let ui = { editingStudentId: null, attDate: null, feeMonth: null, attCache:{}, deleteConfirmId:null, loginBranch: null, selectMode: false, selectedIds: [], deleteSelectedConfirm: false, studentSearch: '', studentClassFilter: '', receiptStudentId: null };
 
 function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
 function monthStr(){ return todayStr().slice(0,7); }
@@ -913,6 +937,10 @@ async function submitStudent(e){
   const fee = Number(f.fee.value) || STATE.settings.defaultFee;
   const phone = f.phone.value.trim();
   if(!name){ toast('د زده کوونکي نوم ولیکئ'); return; }
+  const dup = findDuplicateStudent({name, father, phone}, STATE.students, ui.editingId || null);
+  if(dup && !confirm('⚠️ ممکن تکراري زده کوونکی!\n\nورته زده کوونکی لا دمخه شته:\n' + dup.name + (dup.father ? ' — پلار: ' + dup.father : '') + (dup.phone ? '\nتلیفون: ' + dup.phone : '') + '\n\nایا بیا هم خوندي کوئ؟')){
+    return;
+  }
 
   if(ui.editingId){
     const st = STATE.students.find(s=>s.id===ui.editingId);
@@ -1025,6 +1053,109 @@ function unmarkPaid(yyyymm, studentId){
   delete feeCache.pays[studentId];
   render();
   storeSet(bk('pay:'+yyyymm), feeCache.pays); // persists in the background
+}
+
+/* == wa/report helpers (pure, unit-tested) == */
+function normalizePhone(raw){
+  let d = String(raw||'').replace(/[٠-٩]/g, c=>String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g, c=>String(c.charCodeAt(0)-0x6F0)).replace(/\D/g,'');
+  if(!d) return null;
+  if(d.startsWith('0093')) d = d.slice(2);
+  if(d.startsWith('0') && d.length===10) d = '93' + d.slice(1);
+  else if(d.length===9 && d.startsWith('7')) d = '93' + d;
+  if(/^93\d{9}$/.test(d)) return d;
+  if(!d.startsWith('0') && d.length>=11 && d.length<=15) return d; // other international
+  return null;
+}
+function feeMonthLabel(ym){
+  const parts = String(ym||'').split('-').map(Number);
+  const jy = parts[0], jm = parts[1];
+  if(!jy || jm<1 || jm>12) return String(ym||'');
+  return JALALI_MONTHS[jm-1] + ' ' + jy;
+}
+function whatsappFeeMessage(student, ym, paid, amount, branchLabel, schoolName){
+  const month = feeMonthLabel(ym);
+  const amt = fmtNum(Number(amount)||0);
+  if(paid){
+    return 'السلام علیکم!\nد ' + schoolName + ' (' + branchLabel + ') له خوا مننه.\nد زده کوونکي ' + student.name + ' د ' + month + ' میاشتې فیس (' + amt + ' ؋) ترلاسه شو.\nالله مو اجر درکړي. 🤲';
+  }
+  return 'السلام علیکم!\nد ' + schoolName + ' (' + branchLabel + ') له خوا په درنښت یادونه کوو چې د زده کوونکي ' + student.name + ' د ' + month + ' میاشتې فیس (' + amt + ' ؋) لا نه دی ورکړل شوی.\nمهرباني وکړئ په نږدې وخت کې یې ورکړئ. مننه! 🤲';
+}
+function normalizePersonName(v){
+  return String(v||'').trim().toLowerCase().replace(/\s+/g,' ')
+    .replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/ة/g,'ه').replace(/[ً-ٰٟ]/g,'');
+}
+function findDuplicateStudent(candidate, students, excludeId){
+  const cName = normalizePersonName(candidate.name);
+  const cFather = normalizePersonName(candidate.father);
+  const cPhone = normalizePhone(candidate.phone);
+  if(!cName) return null;
+  for(const s of (students||[])){
+    if(excludeId && s.id===excludeId) continue;
+    const samePhone = !!(cPhone && normalizePhone(s.phone)===cPhone);
+    const sameNameFather = normalizePersonName(s.name)===cName && !!cFather && normalizePersonName(s.father)===cFather;
+    if(sameNameFather || samePhone) return s;
+  }
+  return null;
+}
+function computeFeeReport(students, pays){
+  let collected=0, expected=0, paidCount=0;
+  (students||[]).forEach(s=>{
+    const fee = Number(s.fee)||0;
+    expected += fee;
+    const info = pays && pays[s.id];
+    if(info && info.paid){ paidCount++; collected += (info.amount!=null ? Number(info.amount)||0 : fee); }
+  });
+  const total = (students||[]).length;
+  return { collected, expected, paidCount, unpaidCount: total-paidCount, total,
+           collectionPct: expected>0 ? Math.round(collected*100/expected) : 0 };
+}
+function computeAttendancePct(present, absent, late){
+  const marked = (present||0)+(absent||0)+(late||0);
+  return marked>0 ? Math.round((present||0)*100/marked) : null;
+}
+/* == /wa/report helpers == */
+
+function openWhatsAppFee(studentId){
+  const s = STATE.students.find(x=>x.id===studentId);
+  if(!s) return;
+  const phone = normalizePhone(s.phone);
+  if(!phone){ toast('د تلیفون شمېره سمه نه ده'); return; }
+  const info = feeCache.pays[s.id];
+  const paid = !!(info && info.paid);
+  const amount = paid && info.amount!=null ? info.amount : s.fee;
+  const msg = whatsappFeeMessage(s, ui.feeMonth, paid, amount, BRANCHES[STATE.branch].label, STATE.settings.schoolName);
+  window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank');
+}
+function openReceipt(studentId){ ui.receiptStudentId = studentId; render(); }
+function closeReceipt(){ ui.receiptStudentId = null; render(); }
+function renderReceiptModal(){
+  if(!ui.receiptStudentId) return '';
+  const s = STATE.students.find(x=>x.id===ui.receiptStudentId);
+  if(!s) return '';
+  const info = feeCache.pays[s.id] || {};
+  const amount = info.amount!=null ? info.amount : s.fee;
+  const branch = BRANCHES[STATE.branch];
+  const paidDate = info.date ? toJalaliLabel(info.date) : '—';
+  return `
+  <div class="modal-overlay" id="receipt-overlay">
+    <div class="modal receipt-modal">
+      <div id="receipt-print-area">
+        <h3>${escapeHtml(STATE.settings.schoolName)}</h3>
+        <div class="r-sub">${branch.icon} ${branch.label} — ${branch.teacher}<br/>🧾 د فیس رسید</div>
+        <div class="r-row"><span>زده کوونکی</span><b>${escapeHtml(s.name)}</b></div>
+        <div class="r-row"><span>د پلار نوم</span><b>${escapeHtml(s.father||'—')}</b></div>
+        <div class="r-row"><span>ټولګی</span><b>${escapeHtml(s.klass||'—')}</b></div>
+        <div class="r-row"><span>میاشت</span><b>${escapeHtml(feeMonthLabel(ui.feeMonth))}</b></div>
+        <div class="r-row"><span>د تادیې نېټه</span><b>${escapeHtml(paidDate)}</b></div>
+        <div class="r-row r-total"><span>ترلاسه شوی مبلغ</span><b>${fmtNum(Number(amount)||0)} ؋</b></div>
+        <div class="r-sign"><span>ترلاسه کوونکی: ____________</span><span>لاسلیک: ____________</span></div>
+      </div>
+      <div class="modal-actions no-print">
+        <button class="btn btn-gold" id="receipt-print-btn" style="flex:1">🖨️ چاپول</button>
+        <button class="btn btn-outline" id="receipt-close-btn" style="flex:1">بندول</button>
+      </div>
+    </div>
+  </div>`;
 }
 
 /* ======================= settings ======================= */
@@ -1379,7 +1510,7 @@ function yesterdayStr(){
   return d.toISOString().slice(0,10);
 }
 
-let dashData = { present:0, absent:0, unmarked:0, unpaid:0, total:0, loaded:false, yesterdayDate:null, yesterdayMarked:false, yesterdayAbsentees:[], excellentStudents:[] };
+let dashData = { present:0, absent:0, unmarked:0, unpaid:0, total:0, loaded:false, yesterdayDate:null, yesterdayMarked:false, yesterdayAbsentees:[], excellentStudents:[], todayAbsentees:[], feeReport:null, monthAttPct:null, monthLabel:'' };
 
 /* Tally present/absent counts per student across a Gregorian date range,
    scoped to the active branch. Used to find this month's perfect-attendance
@@ -1387,7 +1518,7 @@ let dashData = { present:0, absent:0, unmarked:0, unpaid:0, total:0, loaded:fals
 async function getAttendanceTallyForRange(startStr, endStr){
   const prefix = bk('att:');
   const keys = await storeListKeys(prefix);
-  const presentCount = {}, absentCount = {};
+  const presentCount = {}, absentCount = {}, lateCount = {};
   for(const key of keys){
     const dateStr = key.slice(prefix.length);
     if(dateStr < startStr || dateStr > endStr) continue;
@@ -1396,9 +1527,10 @@ async function getAttendanceTallyForRange(startStr, endStr){
     for(const [sid, status] of Object.entries(rec)){
       if(status === 'present') presentCount[sid] = (presentCount[sid]||0) + 1;
       else if(status === 'absent') absentCount[sid] = (absentCount[sid]||0) + 1;
+      else if(status === 'late') lateCount[sid] = (lateCount[sid]||0) + 1;
     }
   }
-  return { presentCount, absentCount };
+  return { presentCount, absentCount, lateCount };
 }
 
 async function loadDashboard(){
@@ -1421,7 +1553,11 @@ async function loadDashboard(){
   const yAbsentees = STATE.students.filter(s=> yAtt[s.id]==='absent');
 
   const { startStr, endStr } = jalaliMonthGregorianRange(curJalali.jy, curJalali.jm);
-  const { presentCount, absentCount } = await getAttendanceTallyForRange(startStr, endStr);
+  const { presentCount, absentCount, lateCount } = await getAttendanceTallyForRange(startStr, endStr);
+  const sumCounts = obj => Object.values(obj).reduce((a,b)=>a+b,0);
+  const monthAttPct = computeAttendancePct(sumCounts(presentCount), sumCounts(absentCount), sumCounts(lateCount));
+  const feeReport = computeFeeReport(STATE.students, pays);
+  const todayAbsentees = STATE.students.filter(s=> att[s.id]==='absent');
   const excellentStudents = STATE.students.filter(s=>
     (presentCount[s.id]||0) > 0 && !(absentCount[s.id]||0)
   );
@@ -1429,7 +1565,8 @@ async function loadDashboard(){
   dashData = {
     present, absent, unmarked: STATE.students.length-present-absent, unpaid, total: STATE.students.length,
     loaded:true, todayAtt:att, yesterdayDate:yDate, yesterdayMarked:yMarked, yesterdayAbsentees:yAbsentees,
-    excellentStudents
+    excellentStudents, todayAbsentees, feeReport, monthAttPct,
+    monthLabel: feeMonthLabel(ym)
   };
   if(STATE.view==='dashboard'){ document.getElementById('app') && render(); }
 }
@@ -1458,6 +1595,23 @@ function renderDashboard(){
     <div class="stat-card"><div class="num">${dashData.present}</div><div class="label">نن حاضر</div></div>
     <div class="stat-card accent-danger"><div class="num">${dashData.absent}</div><div class="label">نن غیرحاضر</div></div>
     <div class="stat-card accent-gold"><div class="num">${dashData.unpaid}</div><div class="label">دې میاشتې نه‌ورکړی فیس</div></div>
+  </div>
+  <div class="card">
+    <h2>📊 د میاشتې راپور${dashData.monthLabel ? ' — ' + escapeHtml(dashData.monthLabel) : ''}</h2>
+    ${!dashData.loaded || !dashData.feeReport ? `<div class="muted">... پورته کیږي</div>` : `
+    <div class="report-grid">
+      <div class="report-item"><div class="num">${fmtNum(dashData.feeReport.collected)} ؋</div><div class="label">راټول شوی فیس</div></div>
+      <div class="report-item"><div class="num">${dashData.feeReport.paidCount} / ${dashData.feeReport.total}</div><div class="label">ورکړی / ټول</div></div>
+      <div class="report-item"><div class="num">${dashData.feeReport.unpaidCount}</div><div class="label">نه‌ورکړی</div></div>
+      <div class="report-item"><div class="num">${dashData.monthAttPct===null ? '—' : dashData.monthAttPct + '٪'}</div><div class="label">د میاشتې حاضري</div></div>
+    </div>
+    <div class="muted">د فیس راټولول: ${dashData.feeReport.collectionPct}٪ (${fmtNum(dashData.feeReport.collected)} / ${fmtNum(dashData.feeReport.expected)} ؋)</div>
+    <div class="progress"><div style="width:${Math.min(100,dashData.feeReport.collectionPct)}%"></div></div>
+    <div style="margin-top:14px; font-weight:700;">نن غیرحاضر زده کوونکي</div>
+    ${dashData.todayAbsentees.length===0
+      ? `<div class="muted" style="margin-top:6px;">نن تر اوسه هیڅوک غیرحاضر نه دی نښه شوی</div>`
+      : `<div class="att-list" style="margin-top:8px;">${dashData.todayAbsentees.map(s=>`<div class="att-row"><div><div class="name">${escapeHtml(s.name)}</div><div class="sub">${escapeHtml(s.klass||'')}</div></div><span class="badge badge-danger">غیرحاضر</span></div>`).join('')}</div>`}
+    `}
   </div>
   <div class="card">
     <h2>تازه زده کوونکي</h2>
@@ -1692,10 +1846,13 @@ function renderFeesPage(){
       <td class="fee-total" data-label="میاشتنۍ فیس">${fmtNum(total)} ؋</td>
       <td data-label="حالت">${isPaid ? `<span class="badge badge-success">${ICONS.check} ورکړی شوی</span>` : `<span class="badge badge-danger">نه‌ورکړی</span>`}</td>
       <td data-label="">
-        ${!isLoaded ? ''
-          : isPaid
-          ? `<button class="btn btn-outline btn-sm" data-unpay="${s.id}">لغوه کول</button>`
-          : `<button class="btn btn-gold btn-sm" data-pay="${s.id}" data-amount="${total}">ورکړل شوی نښه کول</button>`}
+        ${!isLoaded ? '' : `<div class="fee-actions">
+          ${isPaid
+            ? `<button class="btn btn-outline btn-sm" data-unpay="${s.id}">لغوه کول</button>
+               <button class="btn btn-outline btn-sm" data-receipt="${s.id}">🧾 رسید</button>`
+            : `<button class="btn btn-gold btn-sm" data-pay="${s.id}" data-amount="${total}">ورکړل شوی نښه کول</button>`}
+          ${s.phone ? `<button class="btn btn-wa btn-sm" data-wa="${s.id}">💬 ${isPaid ? 'واټساپ مننه' : 'واټساپ یادونه'}</button>` : ''}
+        </div>`}
       </td>
     </tr>`;
   }).join('');
@@ -1723,7 +1880,8 @@ function renderFeesPage(){
       <thead><tr><th>زده کوونکی</th><th>میاشتنۍ فیس</th><th>حالت</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`}
-  </div>`;
+  </div>
+  ${renderReceiptModal()}`;
 }
 
 /* ---------- settings page ---------- */
@@ -1868,6 +2026,18 @@ function bindShellEvents(){
   document.querySelectorAll('[data-unpay]').forEach(el=>{
     el.addEventListener('click', ()=> unmarkPaid(ui.feeMonth, el.getAttribute('data-unpay')));
   });
+  document.querySelectorAll('[data-wa]').forEach(el=>{
+    el.addEventListener('click', ()=> openWhatsAppFee(el.getAttribute('data-wa')));
+  });
+  document.querySelectorAll('[data-receipt]').forEach(el=>{
+    el.addEventListener('click', ()=> openReceipt(el.getAttribute('data-receipt')));
+  });
+  const receiptClose = document.getElementById('receipt-close-btn');
+  if(receiptClose) receiptClose.addEventListener('click', closeReceipt);
+  const receiptPrint = document.getElementById('receipt-print-btn');
+  if(receiptPrint) receiptPrint.addEventListener('click', ()=> window.print());
+  const receiptOverlay = document.getElementById('receipt-overlay');
+  if(receiptOverlay) receiptOverlay.addEventListener('click', e=>{ if(e.target===receiptOverlay) closeReceipt(); });
 
   // settings
   const setF = document.getElementById('settings-form');
@@ -1955,7 +2125,7 @@ t(1.5,'font-size:14px;color:#94a3b8;letter-spacing:1px;margin-top:4px','Welcome 
 t(1.7,'font-size:25px;font-weight:800;color:#fff','Waqar<span style="color:#67e8f9">Design</span> Madrasa')+
 t(2.0,'margin-top:10px;font-size:30px;font-weight:800;letter-spacing:6px;background:linear-gradient(90deg,#60a5fa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent',b.icon+' '+w)+
 t(2.3,'font-family:Amiri,serif;font-size:19px;color:#e2e8f0;margin-top:8px;text-align:center;padding:0 16px',b.label+' — '+b.teacher)+'</div>');};})();</script>
-<script>(function(){var BUILD="2026-12-15-excel-password",shown=false;
+<script>(function(){var BUILD="2026-12-15-whatsapp-receipts-reports",shown=false;
 function wipe(){var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));
 if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));
 Promise.all(p).catch(function(){}).then(function(){location.reload()});}

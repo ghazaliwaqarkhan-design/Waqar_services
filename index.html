@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>عثمان بن عفان — د مدرسې مدیریت</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#030712">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="عثمان بن عفان">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Kufi+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green-900:#0B3D2E;
+    --green-800:#0F4A38;
+    --green-700:#155843;
+    --green-600:#1B6B51;
+    --green-500:#1F7A5C;
+    --gold-600:#B07F1F;
+    --gold-500:#C6952C;
+    --gold-300:#E3C776;
+    --gold-100:#F4E7C4;
+    --ivory:#F7F4EC;
+    --ivory-dark:#EFE9D8;
+    --ink:#1C2B23;
+    --ink-soft:#4B5A52;
+    --danger:#B3261E;
+    --danger-bg:#FBEAE8;
+    --success:#1F7A5C;
+    --success-bg:#E6F2ED;
+    --card:#FFFFFF;
+    --border:#E2DCC8;
+    --radius:14px;
+    --font-display:'Amiri', serif;
+    --font-kufi:'Noto Kufi Arabic', sans-serif;
+    --font-body:'Noto Sans Arabic', sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;}
+  body{
+    font-family:var(--font-body);
+    background:var(--ivory);
+    color:var(--ink);
+    height:100%;
+  }
+  ::selection{ background:var(--gold-300); color:var(--green-900); }
+
+  /* ---------- decorative star motif ---------- */
+  .star-bg{
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='22' y='22' width='56' height='56' fill='none' stroke='%23C6952C' stroke-width='1.5' opacity='0.14'/%3E%3Crect x='22' y='22' width='56' height='56' fill='none' stroke='%23C6952C' stroke-width='1.5' opacity='0.14' transform='rotate(45 50 50)'/%3E%3C/svg%3E");
+    background-size:120px 120px;
+  }
+  .star-icon{ width:1em; height:1em; display:inline-block; vertical-align:-0.12em; }
+
+  /* ---------- layout shells ---------- */
+  #app{ height:100%; }
+  .hidden{ display:none !important; }
+
+  /* ---------- login / setup screen ---------- */
+  .auth-screen{
+    height:100%;
+    overflow-y:auto;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(198,149,44,0.10), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(11,61,46,0.10), transparent 45%),
+      var(--green-900);
+    padding:40px 24px;
+  }
+  .auth-card{
+    width:100%;
+    max-width:400px;
+    background:var(--ivory);
+    border-radius:20px;
+    padding:40px 32px 32px;
+    position:relative;
+    box-shadow:0 30px 60px rgba(0,0,0,0.35);
+  }
+  .auth-card::before, .auth-card::after{
+    content:"";
+    position:absolute;
+    width:34px; height:34px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='20' y='20' width='60' height='60' fill='none' stroke='%23C6952C' stroke-width='4'/%3E%3Crect x='20' y='20' width='60' height='60' fill='none' stroke='%23C6952C' stroke-width='4' transform='rotate(45 50 50)'/%3E%3C/svg%3E");
+    background-size:contain;
+    opacity:0.7;
+  }
+  .auth-card::before{ top:14px; right:14px; }
+  .auth-card::after{ bottom:14px; left:14px; transform:rotate(20deg); }
+  .auth-emblem{
+    width:64px; height:64px; margin:0 auto 14px;
+    border-radius:50%;
+    background:linear-gradient(160deg, var(--green-700), var(--green-900));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 18px rgba(11,61,46,0.35);
+  }
+  .auth-emblem svg{ width:34px; height:34px; }
+  .auth-title{
+    font-family:var(--font-display);
+    text-align:center;
+    font-size:26px;
+    font-weight:700;
+    color:var(--green-900);
+    margin:0 0 2px;
+  }
+  .auth-sub{
+    text-align:center;
+    font-size:13.5px;
+    color:var(--ink-soft);
+    margin:0 0 26px;
+  }
+  .field{ margin-bottom:16px; }
+  .field label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    color:var(--green-900);
+    margin-bottom:6px;
+  }
+  .field input, .field select{
+    width:100%;
+    padding:11px 14px;
+    border-radius:10px;
+    border:1.5px solid var(--border);
+    background:#fff;
+    font-family:var(--font-body);
+    font-size:16px;
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s;
+  }
+  .field input:focus, .field select:focus{ border-color:var(--gold-500); }
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:11px 20px;
+    border-radius:10px;
+    border:none;
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:14.5px;
+    cursor:pointer;
+    transition:transform .1s, box-shadow .15s, opacity .15s;
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn-primary{ background:var(--green-800); color:#fff; box-shadow:0 6px 14px rgba(11,61,46,0.28); }
+  .btn-primary:hover{ background:var(--green-700); }
+  .btn-gold{ background:var(--gold-500); color:var(--green-900); box-shadow:0 6px 14px rgba(198,149,44,0.3); }
+  .btn-gold:hover{ background:var(--gold-600); color:#fff; }
+  .btn-outline{ background:transparent; color:var(--green-800); border:1.5px solid var(--green-800); }
+  .btn-outline:hover{ background:var(--green-800); color:#fff; }
+  .btn-danger-outline{ background:transparent; color:var(--danger); border:1.5px solid var(--danger); }
+  .btn-danger-outline:hover{ background:var(--danger); color:#fff; }
+  .btn-sm{ padding:6px 12px; font-size:12.5px; border-radius:8px; }
+  .btn-block{ width:100%; }
+  .btn:disabled{ opacity:0.55; cursor:not-allowed; }
+
+  .auth-error{
+    background:var(--danger-bg); color:var(--danger);
+    font-size:13px; padding:10px 12px; border-radius:8px;
+    margin-bottom:14px; display:none;
+  }
+  .auth-foot{ text-align:center; margin-top:16px; font-size:12px; color:var(--ink-soft); }
+
+  /* ---------- main shell ---------- */
+  .shell{ display:flex; height:100%; }
+  .sidebar{
+    width:236px;
+    flex-shrink:0;
+    background:linear-gradient(190deg, var(--green-900), var(--green-800) 60%, var(--green-700));
+    color:var(--ivory);
+    display:flex;
+    flex-direction:column;
+    padding:22px 16px;
+    position:relative;
+    height:100%;
+    overflow-y:auto;
+  }
+  .branch-badge{
+    display:inline-flex; align-items:center; gap:6px; padding:6px 12px; margin-bottom:4px;
+    border-radius:8px; border:1.5px solid var(--gold-300); background:rgba(198,149,44,0.12);
+    color:var(--gold-300); font-size:12.5px; font-weight:700; font-family:var(--font-body); width:fit-content;
+  }
+  .branch-teacher{ font-size:11px; color:rgba(247,244,236,0.55); margin-bottom:16px; }
+  .mobile-topbar{ display:none; }
+  .sidebar-head{
+    display:flex; align-items:center; gap:10px;
+    padding:0 6px 20px;
+    border-bottom:1px solid rgba(255,255,255,0.14);
+    margin-bottom:14px;
+  }
+  .sidebar-emblem{
+    width:38px; height:38px; border-radius:50%;
+    background:rgba(255,255,255,0.08);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .sidebar-emblem svg{ width:22px; height:22px; }
+  .sidebar-school{ font-family:var(--font-display); font-size:15.5px; line-height:1.35; }
+  .sidebar-school small{ display:block; font-family:var(--font-body); font-size:10.5px; color:var(--gold-300); font-weight:600; letter-spacing:.5px; }
+
+  .nav{ display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+  .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:11px 12px; border-radius:10px;
+    color:rgba(247,244,236,0.82);
+    font-size:14.5px; font-weight:500;
+    cursor:pointer; border:none; background:transparent;
+    text-align:right; width:100%; font-family:var(--font-body);
+  }
+  .ic{ width:18px; height:18px; flex-shrink:0; vertical-align:-4px; }
+  .nav-item .ic{ opacity:0.9; }
+  .nav-item:hover{ background:rgba(255,255,255,0.08); color:#fff; }
+  .nav-item.active{ background:var(--gold-500); color:var(--green-900); font-weight:700; }
+  .nav-item.active .ic{ opacity:1; }
+
+  .sidebar-foot{ margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,0.14); }
+  .logout-btn{
+    width:100%; background:transparent; border:1.5px solid rgba(255,255,255,0.3);
+    color:rgba(247,244,236,0.85); padding:9px; border-radius:9px; cursor:pointer;
+    font-family:var(--font-body); font-size:13px; font-weight:600;
+  }
+  .logout-btn:hover{ border-color:var(--gold-400); color:#fff; }
+
+  .main{ flex:1; padding:28px 34px; max-width:1180px; height:100%; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .page-head{ margin-bottom:22px; }
+  .page-head h1{ font-family:var(--font-display); font-size:26px; color:var(--green-900); margin:0 0 4px; }
+  .page-head p{ margin:0; color:var(--ink-soft); font-size:13.5px; }
+
+  @media (max-width:820px){
+    .shell{ flex-direction:column; }
+    .sidebar{
+      position:fixed; bottom:0; left:0; right:0; width:100%; height:auto;
+      flex-direction:row; align-items:center; justify-content:space-around;
+      padding:6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+      z-index:40; overflow-y:visible;
+    }
+    .sidebar-head, .branch-badge, .branch-teacher, .sidebar-foot{ display:none; }
+    .nav{ flex-direction:row; flex:1; justify-content:space-around; gap:2px; margin-top:0; }
+    .nav-item{ flex-direction:column; gap:2px; padding:7px 4px; font-size:10.5px; text-align:center; border-radius:9px; }
+    .nav-item span{ font-size:10px; }
+    .nav-item .ic{ width:20px; height:20px; }
+    .main{ padding:16px 16px calc(78px + env(safe-area-inset-bottom, 0px)); max-width:none; }
+    .mobile-topbar{
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      margin:-16px -16px 18px; padding:14px 16px;
+      background:linear-gradient(190deg, var(--green-900), var(--green-800));
+      color:var(--ivory);
+    }
+    .mobile-topbar .mt-school{ font-family:var(--font-display); font-size:14.5px; }
+    .mobile-topbar .mt-branch{ font-size:10.5px; color:var(--gold-300); font-weight:600; }
+    .mobile-topbar .mt-actions{ display:flex; gap:6px; align-items:center; }
+    .mt-logout{ background:none; border:none; color:rgba(247,244,236,0.75); padding:6px; cursor:pointer; }
+    .stat-grid{ grid-template-columns:repeat(2,1fr); }
+    .modal{ padding:20px 18px; }
+
+    .responsive-table thead{ display:none; }
+    .responsive-table, .responsive-table tbody, .responsive-table tr{ display:block; width:100%; }
+    .responsive-table tr{
+      border:1px solid var(--border); border-radius:12px; padding:10px 12px;
+      margin-bottom:10px; background:#fff;
+    }
+    .responsive-table td{
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+      padding:7px 2px; border-bottom:1px dashed var(--border); text-align:left;
+    }
+    .responsive-table td:last-child{ border-bottom:none; }
+    .responsive-table td::before{
+      content:attr(data-label); font-weight:600; color:var(--ink-soft); font-size:12px; flex-shrink:0;
+    }
+    .responsive-table td.actions-cell{ justify-content:flex-end; gap:14px; }
+    .responsive-table td.actions-cell::before{ content:''; }
+    .responsive-table td.actions-cell .icon-btn{ padding:9px; }
+  }
+
+  /* ---------- cards / stats ---------- */
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:26px; }
+  .stat-card{
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:18px 18px; position:relative; overflow:hidden;
+  }
+  .stat-card .num{ font-family:var(--font-kufi); font-size:28px; font-weight:700; color:var(--green-900); }
+  .stat-card .label{ font-size:12.5px; color:var(--ink-soft); margin-top:2px; }
+  .stat-card.accent-gold{ border-color:var(--gold-300); }
+  .stat-card.accent-gold .num{ color:var(--gold-600); }
+  .stat-card.accent-danger .num{ color:var(--danger); }
+
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:22px; }
+  .card + .card{ margin-top:18px; }
+  .card h2{ font-family:var(--font-display); font-size:19px; color:var(--green-900); margin:0 0 16px; }
+
+  .row-between{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+
+  /* ---------- table ---------- */
+  table{ width:100%; border-collapse:collapse; font-size:14px; }
+  thead th{
+    text-align:right; font-size:12px; font-weight:700; color:var(--green-900);
+    background:var(--ivory-dark); padding:10px 12px; border-bottom:2px solid var(--border);
+    white-space:nowrap;
+  }
+  tbody td{ padding:11px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  tbody tr:hover{ background:rgba(198,149,44,0.05); }
+  tbody tr.row-selected{ background:rgba(198,149,44,0.12); }
+  .student-check{ width:19px; height:19px; cursor:pointer; }
+  tbody tr:last-child td{ border-bottom:none; }
+  .muted{ color:var(--ink-soft); font-size:12.5px; }
+
+  .badge{ display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .badge-success{ background:var(--success-bg); color:var(--success); }
+  .badge-danger{ background:var(--danger-bg); color:var(--danger); }
+  .badge-neutral{ background:var(--ivory-dark); color:var(--ink-soft); }
+
+  .empty-state{ text-align:center; padding:40px 20px; color:var(--ink-soft); }
+  .empty-state .star-icon{ width:40px; height:40px; margin-bottom:10px; opacity:0.5; }
+
+  .form-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px 16px; }
+  @media (max-width:720px){ .form-grid{ grid-template-columns:1fr; } .stat-grid{ grid-template-columns:repeat(2,1fr); } }
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(11,20,16,0.55);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index:50;
+  }
+  .modal{
+    background:var(--ivory); border-radius:16px; padding:26px; width:100%; max-width:460px;
+    box-shadow:0 30px 70px rgba(0,0,0,0.4); max-height:88vh; overflow-y:auto;
+  }
+  .modal h2{ font-family:var(--font-display); color:var(--green-900); margin:0 0 18px; font-size:20px; }
+  .modal-actions{ display:flex; gap:10px; margin-top:18px; }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--green-900); color:#fff; padding:12px 22px; border-radius:10px;
+    font-size:13.5px; box-shadow:0 10px 24px rgba(0,0,0,0.3); z-index:100;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-6px); }
+
+  .att-list{ display:flex; flex-direction:column; gap:8px; }
+  .att-row{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:11px 14px; background:var(--ivory-dark); border-radius:10px;
+  }
+  .att-row .name{ font-weight:600; }
+  .att-row .sub{ font-size:12px; color:var(--ink-soft); }
+  .toggle-group{ display:flex; gap:6px; }
+  .toggle-btn{
+    padding:7px 16px; border-radius:8px; border:1.5px solid var(--border); background:#fff;
+    cursor:pointer; font-family:var(--font-body); font-size:13px; font-weight:600; color:var(--ink-soft);
+  }
+  .toggle-btn.present.active{ background:var(--success); border-color:var(--success); color:#fff; }
+  .toggle-btn.absent.active{ background:var(--danger); border-color:var(--danger); color:#fff; }
+
+  input[type="month"], input[type="date"]{ font-family:var(--font-body); }
+  .icon-btn{ background:none; border:none; cursor:pointer; padding:6px; border-radius:7px; color:var(--ink-soft); }
+  .icon-btn:hover{ background:var(--ivory-dark); color:var(--green-900); }
+  .actions-cell{ display:flex; gap:4px; }
+  .fee-total{ font-weight:700; font-family:var(--font-kufi); }
+
+/* ===== Waqar Design dark theme ===== */
+:root{--ivory:#030712;--ivory-dark:#111c33;--card:#0f172a;--border:#1e293b;--ink:#e2e8f0;--ink-soft:#94a3b8;
+--green-900:#0a1530;--green-800:#1d4ed8;--green-700:#2563eb;--green-600:#3b82f6;--green-500:#3b82f6;
+--gold-600:#0891b2;--gold-500:#06b6d4;--gold-300:#67e8f9;--gold-100:#0e3a4a;
+--danger:#f87171;--danger-bg:rgba(248,113,113,.12);--success:#34d399;--success-bg:rgba(52,211,153,.12)}
+.auth-title,.field label,.page-head h1,.card h2,.stat-card .num,thead th,.modal h2{color:#f1f5f9}
+.btn-outline{color:#60a5fa;border-color:#3b82f6}.btn-outline:hover{background:#2563eb;color:#fff}
+.field input,.field select{background:#0b1220;color:#e2e8f0;border-color:#1e293b}
+.toggle-btn{background:#0b1220;color:#94a3b8;border-color:#1e293b}
+.icon-btn{color:#94a3b8}.nav-item.active,.btn-gold{color:#031225}
+@media(max-width:820px){.responsive-table tr{background:#0f172a}
+.sidebar{background:rgba(3,7,18,.95);backdrop-filter:blur(10px);border-top:1px solid #1e293b}
+.nav-item.active{background:rgba(6,182,212,.16);color:#67e8f9}}
+.hero-banner{background:linear-gradient(120deg,#2563eb,#0891b2);border-radius:22px;padding:20px;color:#fff;margin-bottom:18px;position:relative;overflow:hidden}
+.hero-banner h1{font-family:var(--font-display);font-size:23px;margin:6px 0 4px;color:#fff}
+.hero-banner p{margin:0;font-size:12.5px;color:#dbeafe}
+.hero-chip{display:inline-block;background:rgba(255,255,255,.2);border-radius:99px;padding:3px 11px;font-size:11px;font-weight:700}
+.avatar{width:36px;height:36px;border-radius:50%;background:rgba(59,130,246,.2);color:#60a5fa;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.row-flex{display:flex;align-items:center;gap:10px}
+/* ===== splash (shows on every refresh) ===== */
+#splash{position:fixed;inset:0;z-index:9999;background:#030712;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s,transform .6s;
+background-image:linear-gradient(to right,rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.03) 1px,transparent 1px);background-size:36px 36px}
+#splash.hide{opacity:0;transform:scale(1.08);pointer-events:none}
+#splash .glow{position:absolute;width:260px;height:260px;border-radius:50%;background:rgba(37,99,235,.18);filter:blur(60px)}
+#splash svg{width:240px;height:150px;position:relative}
+.sp1,.sp2{stroke-dasharray:450;stroke-dashoffset:450;animation:spDraw 1.6s cubic-bezier(.65,0,.35,1) forwards}
+.sp2{animation-delay:.3s}.spfill{opacity:0;animation:spIn .7s ease-out forwards 1.7s}
+.sptxt{opacity:0;transform:translateY(12px);animation:spUp .7s ease forwards}
+@keyframes spDraw{to{stroke-dashoffset:0}}@keyframes spIn{to{opacity:1}}@keyframes spUp{to{opacity:1;transform:none}}
+
+/* ===== clearer text, safe top area, pull-to-refresh ===== */
+.branch-pick{flex-direction:column;gap:6px;padding:16px 12px;text-align:center;white-space:normal;line-height:1.5}
+.bp-title{font-size:18px;font-weight:700;color:#f1f5f9}.bp-teacher{font-size:14px;font-weight:500;color:#b6c3d6}
+.branch-pick:hover .bp-title,.branch-pick:hover .bp-teacher{color:#fff}
+.auth-sub{color:#cbd5e1;font-size:14.5px}.muted,.sub{color:#a8b5c9;font-size:13px}
+.auth-screen{padding-top:calc(40px + env(safe-area-inset-top,0px))}
+@media(max-width:820px){.main{padding-top:0}
+.mobile-topbar{margin:0 -16px 18px;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 14px}}
+#ptr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translate(-50%,-70px);z-index:9000;background:#0f172a;color:#67e8f9;border:1px solid #1e293b;border-radius:99px;padding:8px 16px;font-size:13px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap}
+
+/* ===== round 3: top text, logout, camera selector, update bar ===== */
+.mobile-topbar .mt-school{font-size:17px;font-weight:700;color:#fff}
+.mobile-topbar .mt-branch{display:inline-block;margin-top:5px;padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:600}
+.page-head{position:relative}
+.page-logout{position:absolute;top:0;left:0;display:inline-flex;align-items:center;gap:6px;background:rgba(239,68,68,.14);color:#fca5a5;border:1px solid rgba(248,113,113,.4);border-radius:10px;padding:7px 12px;font:600 12.5px var(--font-body);cursor:pointer}
+.hero-banner .page-logout{top:14px;left:14px;background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4)}
+.auth-notice{background:rgba(52,211,153,.14);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);border-radius:12px;padding:10px 12px;text-align:center;font-size:14px;font-weight:600;margin:0 0 14px;line-height:1.7}
+#modebar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;direction:ltr;background:rgba(3,7,18,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid #1e293b;padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+#modetrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 calc(50% - 55px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#modetrack::-webkit-scrollbar{display:none}
+.mode-item{flex:0 0 auto;min-width:110px;scroll-snap-align:center;background:none;border:0;color:#7c8aa0;font:600 13.5px var(--font-body);padding:8px 6px;transition:color .25s,transform .25s}
+.mode-item.active{color:#fde047;transform:scale(1.2)}
+.mode-dot{width:5px;height:5px;border-radius:50%;background:#fde047;margin:2px auto 0}
+@media(max-width:820px){#modebar{display:block}.sidebar{display:none}
+.main{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}.toast{bottom:calc(98px + env(safe-area-inset-bottom,0px))}}
+#updbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;right:12px;z-index:9500;display:flex;justify-content:space-between;align-items:center;background:#1d4ed8;color:#fff;border-radius:14px;padding:10px 14px;font-weight:600;font-size:14px;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+#updbar button{background:#fde047;color:#111;border:0;border-radius:9px;padding:7px 14px;font:700 13px var(--font-body)}
+</style>
+</head>
+<body>
+<div id="splash"><div class="glow"></div>
+<svg viewBox="0 0 290 160" fill="none"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset=".5" stop-color="#06b6d4"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>
+<path class="sp1" d="M 25 125 L 85 25 L 145 125 L 205 25 L 265 125" stroke="url(#bg1)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="sp2" d="M 50 135 L 95 60 L 145 135 L 195 60 L 240 135" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+<g class="spfill"><polygon points="25,125 85,25 105,60 55,135" fill="url(#bg1)"/><polygon points="105,60 145,125 185,60 195,80 145,145 95,80" fill="#38bdf8"/><polygon points="205,25 265,125 235,135 185,60" fill="url(#bg1)"/></g></svg>
+<div class="sptxt" style="animation-delay:1.9s;font-family:Amiri,serif;font-size:24px;color:#fff;margin-top:6px;text-align:center;padding:0 16px">عثمان بن عفان رضی الله عنه</div>
+<div class="sptxt" style="animation-delay:2.1s;font-size:12px;color:#94a3b8;margin-top:6px;letter-spacing:.5px">Designed by <b style="color:#67e8f9">Waqar Design</b></div></div>
+
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<!-- Firebase (shared cloud database) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyB_80f2HL8nR-PhX9pr_9PJxNee_iPKYiQ",
+  authDomain: "madrash-waqar.firebaseapp.com",
+  projectId: "madrash-waqar",
+  storageBucket: "madrash-waqar.firebasestorage.app",
+  messagingSenderId: "215506752961",
+  appId: "1:215506752961:web:d7b03326b617c9f2ae8b40"
+};
+let db = null;
+let authReadyResolve;
+const authReady = new Promise(res=>{ authReadyResolve = res; });
+try{
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+  // Offline persistence: caches data on this device so the app keeps
+  // working (reading and writing) with no internet connection, and
+  // auto-syncs to the shared database once connectivity returns.
+  // Fails silently in unsupported contexts (private browsing, multiple
+  // open tabs) — the app still works, just without the offline cache.
+  db.enablePersistence({ synchronizeTabs: true }).catch(()=>{});
+  let resolved = false;
+  firebase.auth().onAuthStateChanged(user=>{
+    if(user && !resolved){ resolved = true; authReadyResolve(); }
+  });
+  firebase.auth().signInAnonymously().catch(()=>{ if(!resolved){ resolved = true; authReadyResolve(); } });
+  setTimeout(()=>{ if(!resolved){ resolved = true; authReadyResolve(); } }, 4000);
+}catch(e){ db = null; authReadyResolve(); }
+</script>
+<script>
+/* ======================= storage helpers ======================= */
+/* Primary store: Firestore (shared by everyone who opens this site).
+   Falls back to the Claude artifact storage API (window.storage) when
+   running inside a Claude artifact preview, and to the browser's own
+   localStorage as a last-resort offline cache, so the app keeps working
+   even without an internet connection (though then it's only local). */
+const LS_PREFIX = 'madrasa_usman_';
+const HAS_ARTIFACT_STORAGE = (typeof window !== 'undefined' && !!window.storage);
+let STATE_CONNECTED = null; // null=unknown, true=synced to shared db, false=offline/local-only
+
+function setConnected(val){
+  if(STATE_CONNECTED === val) return;
+  STATE_CONNECTED = val;
+  const el = document.getElementById('conn-badge');
+  if(el){
+    el.textContent = val
+      ? '🟢 ټول کارکوونکي یو شان ډیټا ویني'
+      : '🟡 آفلاین — بدلونونه دلته خوندي دي، سمدلاسه به سنکرون شي';
+    el.style.color = val ? '#8FD9B8' : '#F3D98F';
+  }
+}
+try{
+  window.addEventListener('online', ()=> setConnected(true));
+  window.addEventListener('offline', ()=> setConnected(false));
+  if(typeof navigator !== 'undefined' && navigator.onLine === false){ setConnected(false); }
+}catch(e){}
+
+async function storeGet(key){
+  if(db){
+    try{
+      const doc = await db.collection('madrasa_usman_kv').doc(key).get();
+      setConnected(true);
+      if(doc.exists){
+        const val = doc.data().value;
+        try{ localStorage.setItem(LS_PREFIX + key, JSON.stringify(val)); }catch(e){}
+        return val;
+      }
+      return null;
+    }catch(e){ setConnected(false); /* fall through */ }
+  }
+  if(HAS_ARTIFACT_STORAGE){
+    try{ const r = await window.storage.get(key, false); return r ? JSON.parse(r.value) : null; }
+    catch(e){ /* fall through to localStorage as a safety net */ }
+  }
+  try{
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+async function storeSet(key, value){
+  try{ localStorage.setItem(LS_PREFIX + key, JSON.stringify(value)); }catch(e){}
+  if(db){
+    try{
+      await db.collection('madrasa_usman_kv').doc(key).set({
+        value: value,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      setConnected(true);
+      return true;
+    }catch(e){ setConnected(false); /* fall through */ }
+  }
+  if(HAS_ARTIFACT_STORAGE){
+    try{ await window.storage.set(key, JSON.stringify(value), false); return true; }
+    catch(e){ /* fall through to localStorage as a safety net */ }
+  }
+  return true; // already cached to localStorage above
+}
+async function storeListKeys(prefix){
+  if(db){
+    try{
+      const snap = await db.collection('madrasa_usman_kv')
+        .where(firebase.firestore.FieldPath.documentId(), '>=', prefix)
+        .where(firebase.firestore.FieldPath.documentId(), '<', prefix + '\uf8ff')
+        .get();
+      setConnected(true);
+      return snap.docs.map(d=>d.id);
+    }catch(e){ setConnected(false); /* fall through */ }
+  }
+  if(HAS_ARTIFACT_STORAGE){
+    try{ const r = await window.storage.list(prefix, false); return (r && r.keys) ? r.keys : []; }
+    catch(e){ /* fall through to localStorage as a safety net */ }
+  }
+  try{
+    const keys = [];
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(LS_PREFIX + prefix) === 0){ keys.push(k.slice(LS_PREFIX.length)); }
+    }
+    return keys;
+  }catch(e){ return []; }
+}
+
+/* one-time migration: if this browser has old local-only data but the
+   shared database is empty, copy it up so nothing is lost */
+async function migrateLocalToCloudIfNeeded(){
+  if(!db) return;
+  try{
+    const existing = await db.collection('madrasa_usman_kv').doc('settings').get();
+    if(existing.exists) return;
+  }catch(e){ return; }
+  const localKeys = [];
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    if(k && k.indexOf(LS_PREFIX) === 0){ localKeys.push(k.slice(LS_PREFIX.length)); }
+  }
+  if(localKeys.length === 0) return;
+  for(const key of localKeys){
+    try{
+      const raw = localStorage.getItem(LS_PREFIX + key);
+      const value = JSON.parse(raw);
+      await db.collection('madrasa_usman_kv').doc(key).set({
+        value, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }catch(e){}
+  }
+}
+
+/* one-time migration: data saved before the two-branch split existed
+   (unscoped 'students', 'att:*', 'pay:*' keys) is copied into the
+   morning branch so nothing already recorded gets lost. */
+async function migrateUnscopedToBranchIfNeeded(){
+  try{
+    const flag = await storeGet('migrated_branches_v1');
+    if(flag) return;
+  }catch(e){ return; }
+  try{
+    const oldStudents = await storeGet('students');
+    if(oldStudents){
+      const already = await storeGet('morning__students');
+      if(!already){ await storeSet('morning__students', oldStudents); }
+    }
+    const attKeys = await storeListKeys('att:');
+    for(const k of attKeys){
+      const val = await storeGet(k);
+      if(!val) continue;
+      const newKey = 'morning__' + k;
+      const already = await storeGet(newKey);
+      if(!already){ await storeSet(newKey, val); }
+    }
+    const payKeys = await storeListKeys('pay:');
+    for(const k of payKeys){
+      const val = await storeGet(k);
+      if(!val) continue;
+      const newKey = 'morning__' + k;
+      const already = await storeGet(newKey);
+      if(!already){ await storeSet(newKey, val); }
+    }
+  }catch(e){ /* best effort */ }
+  await storeSet('migrated_branches_v1', true);
+}
+
+/* ======================= state ======================= */
+const BRANCHES = {
+  morning: { label:'سهر مدرسه', teacher:'قاري صاحب ساجد', icon:'🌅' },
+  evening: { label:'ماښام مدرسه', teacher:'قاري صاحب اظهار الحق عمري', icon:'🌙' }
+};
+function getSavedBranch(){
+  try{ const b = localStorage.getItem('madrasa_usman_branch_pref'); return (b && BRANCHES[b]) ? b : 'morning'; }
+  catch(e){ return 'morning'; }
+}
+function bk(base){ return STATE.branch + '__' + base; } // branch-scoped storage key
+
+let STATE = {
+  view: 'loading',
+  authed: false,
+  settings: null,
+  students: [],
+  loadingSetup: true,
+  branch: getSavedBranch(),
+};
+let ui = { editingStudentId: null, attDate: null, feeMonth: null, attCache:{}, deleteConfirmId:null, loginBranch: null, selectMode: false, selectedIds: [], deleteSelectedConfirm: false };
+
+function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function monthStr(){ return todayStr().slice(0,7); }
+function fmtNum(n){ return new Intl.NumberFormat('en-US').format(n); }
+
+/* ======================= Jalali (Hijri Shamsi) calendar ======================= */
+/* Standard algorithmic Gregorian<->Jalali conversion (the well-known
+   jalaali-js algorithm). Used only for DISPLAY — all storage/query keys
+   stay in Gregorian ISO format under the hood for reliability. */
+function jDiv(a,b){ return ~~(a/b); }
+function jMod(a,b){ return a - ~~(a/b)*b; }
+function jalCal(jy){
+  const breaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+  const bl=breaks.length; const gy=jy+621; let leapJ=-14; let jp=breaks[0]; let jm,jump=0,leap,n,i;
+  for(i=1;i<bl;i+=1){ jm=breaks[i]; jump=jm-jp; if(jy<jm) break; leapJ=leapJ+jDiv(jump,33)*8+jDiv(jMod(jump,33),4); jp=jm; }
+  n=jy-jp;
+  leapJ=leapJ+jDiv(n,33)*8+jDiv(jMod(n,33)+3,4);
+  if(jMod(jump,33)===4 && jump-n===4) leapJ+=1;
+  const leapG=jDiv(gy,4)-jDiv((jDiv(gy,100)+1)*3,4)-150;
+  const march=20+leapJ-leapG;
+  if(jump-n<6) n=n-jump+jDiv(jump,33)*33;
+  leap=jMod(jMod(n+1,33)-1,4);
+  if(leap===-1) leap=4;
+  return { leap, gy, march };
+}
+function g2d(gy,gm,gd){
+  let d=jDiv((gy+jDiv(gm-8,6)+100100)*1461,4)+jDiv(153*jMod(gm+9,12)+2,5)+gd-34840408;
+  d=d-jDiv(jDiv(gy+100100+jDiv(gm-8,6),100)*3,4)+752;
+  return d;
+}
+function d2gJ(jdn){
+  let j=4*jdn+139361631;
+  j=j+jDiv(jDiv(4*jdn+183187720,146097)*3,4)*4-3908;
+  const i=jDiv(jMod(j,1461),4)*5+308;
+  const gd=jDiv(jMod(i,153),5)+1;
+  const gm=jMod(jDiv(i,153),12)+1;
+  const gy=jDiv(j,1461)-100100+jDiv(8-gm,6);
+  return { gy, gm, gd };
+}
+function d2j(jdn){
+  const gy=d2gJ(jdn).gy; let jy=gy-621; const r=jalCal(jy);
+  const jdn1f=g2d(gy,3,r.march); let jd,jm,k;
+  k=jdn-jdn1f;
+  if(k>=0){
+    if(k<=185){ jm=1+jDiv(k,31); jd=jMod(k,31)+1; return {jy,jm,jd}; }
+    else{ k-=186; }
+  } else { jy-=1; k+=179; if(r.leap===1) k+=1; }
+  jm=7+jDiv(k,30); jd=jMod(k,30)+1;
+  return {jy,jm,jd};
+}
+function j2d(jy,jm,jd){
+  const r=jalCal(jy);
+  return g2d(r.gy,3,r.march)+(jm-1)*31-jDiv(jm,7)*(jm-7)+jd-1;
+}
+function toJalali(gy,gm,gd){ return d2j(g2d(gy,gm,gd)); }
+function jalaliToGregorian(jy,jm,jd){ return d2gJ(j2d(jy,jm,jd)); }
+
+const JALALI_MONTHS = ['حمل','ثور','جوزا','سرطان','اسد','سنبله','میزان','عقرب','قوس','جدی','دلو','حوت'];
+
+/* dateStr: 'YYYY-MM-DD' Gregorian ISO -> readable Jalali string */
+function toJalaliLabel(dateStr){
+  const [gy,gm,gd] = dateStr.split('-').map(Number);
+  const j = toJalali(gy,gm,gd);
+  return `${j.jd} ${JALALI_MONTHS[j.jm-1]} ${j.jy}`;
+}
+function currentJalaliYM(){
+  const d = new Date();
+  const j = toJalali(d.getFullYear(), d.getMonth()+1, d.getDate());
+  return { jy:j.jy, jm:j.jm };
+}
+function jalaliKey(jy,jm){ return jy+'-'+String(jm).padStart(2,'0'); }
+function jalCalIsLeap(jy){ return jalCal(jy).leap === 0; }
+function jalaliMonthLength(jy,jm){
+  if(jm<=6) return 31;
+  if(jm<=11) return 30;
+  return jalCalIsLeap(jy) ? 30 : 29;
+}
+function pad2(n){ return String(n).padStart(2,'0'); }
+/* Gregorian ISO date-string range (inclusive) covering a full Jalali month */
+function jalaliMonthGregorianRange(jy,jm){
+  const first = jalaliToGregorian(jy, jm, 1);
+  const lastDay = jalaliMonthLength(jy, jm);
+  const last = jalaliToGregorian(jy, jm, lastDay);
+  const startStr = `${first.gy}-${pad2(first.gm)}-${pad2(first.gd)}`;
+  const endStr = `${last.gy}-${pad2(last.gm)}-${pad2(last.gd)}`;
+  return { startStr, endStr };
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(()=> t.classList.remove('show'), 2400);
+}
+
+/* ======================= icons (inline svg, stroke-based) ======================= */
+const ICONS = {
+  star:`<svg class="star-icon" viewBox="0 0 100 100"><rect x="22" y="22" width="56" height="56" fill="none" stroke="currentColor" stroke-width="6"/><rect x="22" y="22" width="56" height="56" fill="none" stroke="currentColor" stroke-width="6" transform="rotate(45 50 50)"/></svg>`,
+  dash:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  users:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14c2.6 0.4 4.5 2.6 4.5 5.4"/></svg>`,
+  check:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l6 6L20 6"/></svg>`,
+  cash:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>`,
+  gear:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.06.07a2 2 0 11-2.9 2.9l-.07-.06a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.55 1.7 1.7 0 00-1.9.3l-.07.06a2 2 0 11-2.9-2.9l.06-.07a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.06-.07a2 2 0 112.9-2.9l.07.06a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.07-.06a2 2 0 112.9 2.9l-.06.07a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>`,
+  plus:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>`,
+  edit:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
+  trash:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2"/><path d="M6 6l1 15h10l1-15"/></svg>`,
+  lock:`<svg viewBox="0 0 24 24" fill="none" stroke="#F4E7C4" stroke-width="2"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2"/><path d="M8 10.5V7a4 4 0 018 0v3.5"/></svg>`,
+  logout:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>`,
+};
+
+/* ======================= boot ======================= */
+async function boot(){
+  await authReady;
+  await migrateLocalToCloudIfNeeded();
+  await migrateUnscopedToBranchIfNeeded();
+  const settings = await storeGet('settings');
+  STATE.settings = settings;
+  if(!settings){ STATE.view='setup'; }
+  else { await ensureBranchPasswords(); STATE.view='login'; }
+  render();
+}
+
+/* ======================= auth ======================= */
+async function doSetup(pwMorning, pwMorning2, pwEvening, pwEvening2, schoolName, defaultFee){
+  if(pwMorning.length < 4 || pwEvening.length < 4){ return showAuthErr('هره پټنوم باید لږ تر لږه ۴ توري ولري'); }
+  if(pwMorning !== pwMorning2){ return showAuthErr('د سهار مدرسې پټنومونه سره برابر نه دي'); }
+  if(pwEvening !== pwEvening2){ return showAuthErr('د ماښام مدرسې پټنومونه سره برابر نه دي'); }
+  const settings = {
+    schoolName: schoolName || 'عثمان بن عفان رضی الله عنه',
+    defaultFee: Number(defaultFee) || 500,
+    passwords: { morning: pwMorning, evening: pwEvening }
+  };
+  const ok = await storeSet('settings', settings);
+  if(!ok){ return showAuthErr('ستونزه رامنځته شوه، بیا هڅه وکړئ'); }
+  STATE.settings = settings;
+  STATE.view = 'login';
+  render();
+  toast('چمتو شو! اوس د خپلې مدرسې سره ننوځئ');
+}
+
+function showAuthErr(msg){
+  const err = document.getElementById('auth-err');
+  if(err){ err.textContent = msg; err.style.display='block'; }
+}
+
+/* self-healing migration: older installs had one shared settings.password
+   instead of a password per branch — split it so nobody gets locked out */
+async function ensureBranchPasswords(){
+  if(!STATE.settings) return;
+  if(!STATE.settings.passwords){
+    const shared = STATE.settings.password || '';
+    STATE.settings.passwords = { morning: shared, evening: shared };
+    delete STATE.settings.password;
+    await storeSet('settings', STATE.settings);
+  }
+}
+
+async function doLogin(branchId, pw){
+  if(!STATE.settings) return;
+  await ensureBranchPasswords();
+  if(pw === STATE.settings.passwords[branchId]){
+    STATE.branch = branchId;
+    try{ localStorage.setItem('madrasa_usman_branch_pref', branchId); }catch(e){}
+    STATE.authed = true;
+    STATE.view = 'dashboard';
+    await loadStudents();
+    render();
+    if(window.showWelcome) window.showWelcome(branchId);
+  } else {
+    showAuthErr('پټنوم سم نه دی');
+  }
+}
+
+function doLogout(){
+  STATE.authed = false;
+  STATE.view = 'login';
+  ui.loginBranch = null;
+  ui.loggedOut = true;
+  render();
+  toast('You have logged out — تاسو ووتلئ');
+}
+
+/* ======================= data loads ======================= */
+async function loadStudents(){
+  const s = await storeGet(bk('students'));
+  STATE.students = s || [];
+}
+
+async function saveStudents(){
+  await storeSet(bk('students'), STATE.students);
+}
+
+/* ======================= students CRUD ======================= */
+function openStudentModal(id){
+  ui.editingStudentId = id || null;
+  render();
+}
+function closeModal(){
+  ui.editingStudentId = undefined;
+  ui.showAddModal = false;
+  render();
+}
+
+async function submitStudent(e){
+  e.preventDefault();
+  const f = e.target;
+  const name = f.name.value.trim();
+  const father = f.father.value.trim();
+  const klass = f.klass.value.trim();
+  const fee = Number(f.fee.value) || STATE.settings.defaultFee;
+  const phone = f.phone.value.trim();
+  if(!name){ toast('د زده کوونکي نوم ولیکئ'); return; }
+
+  if(ui.editingId){
+    const st = STATE.students.find(s=>s.id===ui.editingId);
+    Object.assign(st, {name, father, klass, fee, phone});
+  } else {
+    STATE.students.push({
+      id: 'st_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+      name, father, klass, fee, phone,
+      createdAt: todayStr()
+    });
+  }
+  ui.editingId = null;
+  ui.showAddModal = false;
+  render();
+  toast('زده کوونکی خوندي شو');
+  saveStudents(); // persists in the background; screen is already updated
+}
+
+function askDeleteStudent(id){
+  ui.deleteConfirmId = id;
+  render();
+}
+function confirmDeleteStudent(){
+  STATE.students = STATE.students.filter(s=>s.id !== ui.deleteConfirmId);
+  ui.deleteConfirmId = null;
+  render();
+  toast('زده کوونکی حذف شو');
+  saveStudents(); // persists in the background
+}
+
+function toggleSelectMode(){
+  ui.selectMode = !ui.selectMode;
+  ui.selectedIds = [];
+  render();
+}
+function toggleStudentSelection(id){
+  const i = ui.selectedIds.indexOf(id);
+  if(i === -1){ ui.selectedIds.push(id); } else { ui.selectedIds.splice(i,1); }
+  render();
+}
+function selectAllStudents(){
+  ui.selectedIds = STATE.students.map(s=>s.id);
+  render();
+}
+function clearStudentSelection(){
+  ui.selectedIds = [];
+  render();
+}
+function askDeleteSelected(){
+  if(ui.selectedIds.length===0) return;
+  ui.deleteSelectedConfirm = true;
+  render();
+}
+function confirmDeleteSelected(){
+  const count = ui.selectedIds.length;
+  STATE.students = STATE.students.filter(s=>!ui.selectedIds.includes(s.id));
+  ui.selectedIds = [];
+  ui.selectMode = false;
+  ui.deleteSelectedConfirm = false;
+  render();
+  toast(count + ' زده کوونکي حذف شول');
+  saveStudents(); // persists in the background
+}
+
+/* ======================= attendance ======================= */
+async function loadAttendance(date){
+  const rec = await storeGet(bk('att:'+date));
+  return rec || {};
+}
+function saveAttendanceRow(date, studentId, status){
+  if(!ui.attCache[date]) ui.attCache[date] = {};
+  if(ui.attCache[date][studentId]===status){ delete ui.attCache[date][studentId]; } else { ui.attCache[date][studentId] = status; }
+  render();
+  storeSet(bk('att:'+date), ui.attCache[date]); // persists in the background
+}
+function markAllPresent(date){
+  const cur = ui.attCache[date] || {};
+  const allPresent = STATE.students.length>0 && STATE.students.every(s=>cur[s.id]==='present');
+  const rec = {};
+  if(!allPresent){ STATE.students.forEach(s=> rec[s.id]='present'); }
+  ui.attCache[date] = rec;
+  render();
+  toast(allPresent ? 'د ټولو حاضري لغوه شوه' : 'ټول زده کوونکي حاضر نښه شول');
+  storeSet(bk('att:'+date), rec); // persists in the background
+}
+
+/* ======================= fees ======================= */
+async function getMonthPayments(yyyymm){
+  const rec = await storeGet(bk('pay:'+yyyymm));
+  return rec || {};
+}
+function markPaid(yyyymm, studentId, amount){
+  if(!feeCache.pays) feeCache.pays = {};
+  feeCache.pays[studentId] = { paid:true, amount, date: todayStr() };
+  render();
+  toast('د فیس تادیه ثبت شوه');
+  storeSet(bk('pay:'+yyyymm), feeCache.pays); // persists in the background
+}
+function unmarkPaid(yyyymm, studentId){
+  if(!feeCache.pays) feeCache.pays = {};
+  delete feeCache.pays[studentId];
+  render();
+  storeSet(bk('pay:'+yyyymm), feeCache.pays); // persists in the background
+}
+
+/* ======================= settings ======================= */
+function updateSettings(e){
+  e.preventDefault();
+  const f = e.target;
+  STATE.settings.schoolName = f.schoolName.value.trim() || STATE.settings.schoolName;
+  STATE.settings.defaultFee = Number(f.defaultFee.value) || STATE.settings.defaultFee;
+  render();
+  toast('تنظیمات خوندي شول');
+  storeSet('settings', STATE.settings); // persists in the background
+}
+function changePassword(e){
+  e.preventDefault();
+  const f = e.target;
+  const cur = f.current.value, np = f.newpw.value, np2 = f.newpw2.value;
+  if(cur !== STATE.settings.passwords[STATE.branch]){ toast('اوسنی پټنوم سم نه دی'); return; }
+  if(np.length < 4){ toast('نوی پټنوم باید ۴ توري ولري'); return; }
+  if(np !== np2){ toast('نوي پټنومونه سره برابر نه دي'); return; }
+  STATE.settings.passwords[STATE.branch] = np;
+  f.reset();
+  toast('د ' + BRANCHES[STATE.branch].label + ' پټنوم بدل شو');
+  storeSet('settings', STATE.settings); // persists in the background
+}
+
+/* ======================= navigation ======================= */
+function goto(view){
+  STATE.view = view;
+  if(view === 'dashboard') dashData.loaded = false;
+  if(view === 'fees') feeCache.loaded = false;
+  render();
+}
+
+/* ======================= render root ======================= */
+let _lastRenderedView = null;
+function render(){ try{ renderInner(); } finally { if(window.updateModeBar) window.updateModeBar(); } }
+function renderInner(){
+  const app = document.getElementById('app');
+  const prevScroller = document.querySelector('.main') || document.querySelector('.auth-screen');
+  const samePage = (_lastRenderedView === STATE.view);
+  const prevScrollTop = (samePage && prevScroller) ? prevScroller.scrollTop : 0;
+
+  if(STATE.view === 'loading'){
+    app.innerHTML = `<div class="auth-screen"><div style="color:#F4E7C4;font-family:var(--font-body)">... پورته کیږي</div></div>`;
+    _lastRenderedView = STATE.view;
+    return;
+  }
+  if(STATE.view === 'setup'){ app.innerHTML = renderSetup(); bindAuthEvents(); _lastRenderedView = STATE.view; return; }
+  if(STATE.view === 'login'){ app.innerHTML = renderLogin(); bindAuthEvents(); _lastRenderedView = STATE.view; return; }
+  app.innerHTML = renderShell();
+  bindShellEvents();
+  const badge = document.getElementById('conn-badge');
+  if(badge && STATE_CONNECTED !== null){
+    badge.textContent = STATE_CONNECTED ? '🟢 ټول کارکوونکي یو شان ډیټا ویني' : '🔴 آفلاین — بدلونونه یوازې دلته خوندي کیږي';
+    badge.style.color = STATE_CONNECTED ? '#8FD9B8' : '#F3B7B0';
+  }
+  const newScroller = document.querySelector('.main');
+  if(newScroller && prevScrollTop){ newScroller.scrollTop = prevScrollTop; }
+  _lastRenderedView = STATE.view;
+}
+
+/* ======================= auth screens ======================= */
+function renderSetup(){
+  return `
+  <div class="auth-screen star-bg">
+    <div class="auth-card">
+      <div class="auth-emblem">${ICONS.lock}</div>
+      <h1 class="auth-title">لومړنی تنظیم</h1>
+      <p class="auth-sub">د عثمان بن عفان رضی الله عنه مدرسې مدیریت سیسټم ته ښه راغلاست</p>
+      <div id="auth-err" class="auth-error"></div>
+      <form id="setup-form">
+        <div class="field">
+          <label>د مدرسې نوم</label>
+          <input name="schoolName" value="عثمان بن عفان رضی الله عنه" />
+        </div>
+        <div class="field">
+          <label>معیاري میاشتنۍ فیس (افغانۍ)</label>
+          <input name="defaultFee" type="number" value="500" min="0" />
+        </div>
+        <div style="margin:18px 0 10px; font-weight:700; color:var(--green-900); font-size:13.5px;">🌅 د سهار مدرسې پټنوم (قاري صاحب ساجد)</div>
+        <div class="field">
+          <label>پټنوم</label>
+          <input name="pwM" type="password" placeholder="لږ تر لږه ۴ توري" autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label>پټنوم بیا ولیکئ</label>
+          <input name="pwM2" type="password" autocomplete="new-password" />
+        </div>
+        <div style="margin:18px 0 10px; font-weight:700; color:var(--green-900); font-size:13.5px;">🌙 د ماښام مدرسې پټنوم (قاري صاحب اظهار الحق عمري)</div>
+        <div class="field">
+          <label>پټنوم</label>
+          <input name="pwE" type="password" placeholder="لږ تر لږه ۴ توري" autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label>پټنوم بیا ولیکئ</label>
+          <input name="pwE2" type="password" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn btn-gold btn-block">پیل کول</button>
+      </form>
+      <p class="auth-foot">دا معلومات یوازې ستاسو په براوزر کې خوندي کیږي</p>
+    </div>
+  </div>`;
+}
+
+function renderLogin(){
+  const name = STATE.settings ? STATE.settings.schoolName : 'عثمان بن عفان رضی الله عنه';
+  if(!ui.loginBranch){
+    return `
+    <div class="auth-screen star-bg">
+      <div class="auth-card">
+        <div class="auth-emblem">${ICONS.lock}</div>
+        <h1 class="auth-title">${name}</h1>
+        <p class="auth-sub">مهرباني وکړئ خپله مدرسه غوره کړئ</p>
+        ${ui.loggedOut?'<div class="auth-notice">✅ You have logged out<br>تاسو په بریالیتوب سره ووتلئ</div>':''}
+        <div style="display:flex; flex-direction:column; gap:12px; margin-top:8px;">
+          ${Object.keys(BRANCHES).map(id=>{
+            const b = BRANCHES[id];
+            return `<button class="btn btn-outline btn-block branch-pick" data-login-branch="${id}"><span class="bp-title">${b.icon} ${b.label}</span><span class="bp-teacher">${b.teacher}</span></button>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+  }
+  const cur = BRANCHES[ui.loginBranch];
+  return `
+  <div class="auth-screen star-bg">
+    <div class="auth-card">
+      <div class="auth-emblem">${ICONS.lock}</div>
+      <h1 class="auth-title">${name}</h1>
+      <p class="auth-sub">${cur.icon} ${cur.label} — ${cur.teacher}</p>
+      <div id="auth-err" class="auth-error"></div>
+      <form id="login-form">
+        <div class="field">
+          <label>پټنوم</label>
+          <input name="pw" type="password" autocomplete="current-password" autofocus />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">ننوتل</button>
+        <button type="button" class="btn btn-outline btn-block" id="back-to-branch-pick" style="margin-top:10px;">🔙 بله مدرسه غوره کړئ</button>
+      </form>
+    </div>
+  </div>`;
+}
+
+function bindAuthEvents(){
+  const sf = document.getElementById('setup-form');
+  if(sf){
+    sf.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      doSetup(sf.pwM.value, sf.pwM2.value, sf.pwE.value, sf.pwE2.value, sf.schoolName.value, sf.defaultFee.value);
+    });
+  }
+  document.querySelectorAll('[data-login-branch]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      ui.loggedOut = false; ui.loginBranch = el.getAttribute('data-login-branch');
+      render();
+    });
+  });
+  const backBtn = document.getElementById('back-to-branch-pick');
+  if(backBtn) backBtn.addEventListener('click', ()=>{ ui.loginBranch = null; render(); });
+  const lf = document.getElementById('login-form');
+  if(lf){
+    lf.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      doLogin(ui.loginBranch, lf.pw.value);
+    });
+  }
+}
+
+/* ======================= main shell ======================= */
+function renderShell(){
+  const nav = [
+    {id:'dashboard', label:'کورپاڼه', icon:ICONS.dash},
+    {id:'students', label:'زده کوونکي', icon:ICONS.users},
+    {id:'attendance', label:'حاضري', icon:ICONS.check},
+    {id:'fees', label:'میاشتنۍ فیس', icon:ICONS.cash},
+    {id:'settings', label:'تنظیمات', icon:ICONS.gear},
+  ];
+  const curBranch = BRANCHES[STATE.branch];
+  return `
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="sidebar-emblem">${ICONS.star.replace('currentColor','#E3C776')}</div>
+        <div class="sidebar-school">${STATE.settings.schoolName}<small>د مدرسې مدیریت سیسټم</small></div>
+      </div>
+      <div class="branch-badge">${curBranch.icon} ${curBranch.label}</div>
+      <div class="branch-teacher">${curBranch.teacher} • ${STATE.students.length} زده کوونکي</div>
+      <nav class="nav">
+        ${nav.map(n=>`<button class="nav-item ${STATE.view===n.id?'active':''}" data-nav="${n.id}">${n.icon}<span>${n.label}</span></button>`).join('')}
+      </nav>
+      <div class="sidebar-foot">
+        <div id="conn-badge" style="font-size:11.5px; margin-bottom:10px; color:rgba(247,244,236,0.6);">... اړیکه چک کیږي</div>
+        <button class="logout-btn" id="logout-btn">وتل</button>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="mobile-topbar">
+        <div>
+          <div class="mt-school">${STATE.settings.schoolName}</div>
+          <div class="mt-branch">${curBranch.icon} ${curBranch.label} — ${curBranch.teacher}</div>
+        </div>
+        <div class="mt-actions">
+          <button class="mt-logout" id="mt-logout-btn" title="وتل">${ICONS.logout}</button>
+        </div>
+      </div>
+      ${withLogout(renderPage())}
+    </main>
+  </div>
+  ${renderStudentModal()}
+  ${renderDeleteConfirm()}
+  ${renderDeleteAllConfirm()}
+  `;
+}
+
+function withLogout(html){
+  const btn='<button class="page-logout" data-logout>'+ICONS.logout+'<span>وتل</span></button>';
+  return html.replace(/<div class="(page-head|hero-banner)">/, m=>m+btn);
+}
+function renderPage(){
+  if(STATE.view==='dashboard') return renderDashboard();
+  if(STATE.view==='students') return renderStudentsPage();
+  if(STATE.view==='attendance') return renderAttendancePage();
+  if(STATE.view==='fees') return renderFeesPage();
+  if(STATE.view==='settings') return renderSettingsPage();
+  return '';
+}
+
+/* ---------- dashboard (loads async data via placeholder + refresh) ---------- */
+function yesterdayStr(){
+  const d = new Date();
+  d.setDate(d.getDate()-1);
+  return d.toISOString().slice(0,10);
+}
+
+let dashData = { present:0, absent:0, unmarked:0, unpaid:0, total:0, loaded:false, yesterdayDate:null, yesterdayMarked:false, yesterdayAbsentees:[], excellentStudents:[] };
+
+/* Tally present/absent counts per student across a Gregorian date range,
+   scoped to the active branch. Used to find this month's perfect-attendance
+   (ممتاز) students. */
+async function getAttendanceTallyForRange(startStr, endStr){
+  const prefix = bk('att:');
+  const keys = await storeListKeys(prefix);
+  const presentCount = {}, absentCount = {};
+  for(const key of keys){
+    const dateStr = key.slice(prefix.length);
+    if(dateStr < startStr || dateStr > endStr) continue;
+    const rec = await storeGet(key);
+    if(!rec) continue;
+    for(const [sid, status] of Object.entries(rec)){
+      if(status === 'present') presentCount[sid] = (presentCount[sid]||0) + 1;
+      else if(status === 'absent') absentCount[sid] = (absentCount[sid]||0) + 1;
+    }
+  }
+  return { presentCount, absentCount };
+}
+
+async function loadDashboard(){
+  const date = todayStr();
+  const att = await loadAttendance(date);
+  let present=0, absent=0;
+  STATE.students.forEach(s=>{
+    if(att[s.id]==='present') present++;
+    else if(att[s.id]==='absent') absent++;
+  });
+  const curJalali = currentJalaliYM();
+  const ym = jalaliKey(curJalali.jy, curJalali.jm);
+  const pays = await getMonthPayments(ym);
+  let unpaid = 0;
+  STATE.students.forEach(s=>{ if(!(pays[s.id] && pays[s.id].paid)) unpaid++; });
+
+  const yDate = yesterdayStr();
+  const yAtt = await loadAttendance(yDate);
+  const yMarked = Object.keys(yAtt).length > 0;
+  const yAbsentees = STATE.students.filter(s=> yAtt[s.id]==='absent');
+
+  const { startStr, endStr } = jalaliMonthGregorianRange(curJalali.jy, curJalali.jm);
+  const { presentCount, absentCount } = await getAttendanceTallyForRange(startStr, endStr);
+  const excellentStudents = STATE.students.filter(s=>
+    (presentCount[s.id]||0) > 0 && !(absentCount[s.id]||0)
+  );
+
+  dashData = {
+    present, absent, unmarked: STATE.students.length-present-absent, unpaid, total: STATE.students.length,
+    loaded:true, todayAtt:att, yesterdayDate:yDate, yesterdayMarked:yMarked, yesterdayAbsentees:yAbsentees,
+    excellentStudents
+  };
+  if(STATE.view==='dashboard'){ document.getElementById('app') && render(); }
+}
+
+function renderDashboard(){
+  if(!dashData.loaded){ loadDashboard(); }
+  const yList = dashData.yesterdayAbsentees.map(s=>`
+    <div class="att-row">
+      <div><div class="name">${escapeHtml(s.name)}</div><div class="sub">${escapeHtml(s.klass||'')}</div></div>
+      <span class="badge badge-danger">غیرحاضر</span>
+    </div>`).join('');
+  const excellentList = dashData.excellentStudents.map(s=>`
+    <div class="att-row">
+      <div><div class="name">${escapeHtml(s.name)}</div><div class="sub">${escapeHtml(s.klass||'')}</div></div>
+      <span class="badge badge-success">🏅 ممتاز</span>
+    </div>`).join('');
+  const curJalali = currentJalaliYM();
+  return `
+  <div class="hero-banner">
+    <span class="hero-chip">${BRANCHES[STATE.branch].icon} ${BRANCHES[STATE.branch].label}</span>
+    <h1>${escapeHtml(STATE.settings.schoolName)}</h1>
+    <p>${BRANCHES[STATE.branch].teacher} • ${toJalaliLabel(todayStr())}${(dashData.present+dashData.absent)>0 ? ' • د نن حاضري '+Math.round(dashData.present*100/(dashData.present+dashData.absent))+'٪' : ''}</p>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="num">${dashData.total}</div><div class="label">ټول زده کوونکي</div></div>
+    <div class="stat-card"><div class="num">${dashData.present}</div><div class="label">نن حاضر</div></div>
+    <div class="stat-card accent-danger"><div class="num">${dashData.absent}</div><div class="label">نن غیرحاضر</div></div>
+    <div class="stat-card accent-gold"><div class="num">${dashData.unpaid}</div><div class="label">دې میاشتې نه‌ورکړی فیس</div></div>
+  </div>
+  <div class="card">
+    <h2>تازه زده کوونکي</h2>
+    ${STATE.students.length===0 ? '<div class="muted">تر اوسه هیڅ زده کوونکی نشته</div>' : '<div class="att-list">'+STATE.students.slice(-5).reverse().map(s=>{
+      const st=(dashData.todayAtt||{})[s.id];
+      const bd=st==='present'?'<span class="badge badge-success">حاضر</span>':st==='absent'?'<span class="badge badge-danger">غیرحاضر</span>':'<span class="badge badge-neutral">—</span>';
+      return '<div class="att-row"><div class="row-flex"><span class="avatar">'+escapeHtml(s.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span><div><div class="name">'+escapeHtml(s.name)+'</div><div class="sub">'+escapeHtml(s.klass||'')+'</div></div></div>'+bd+'</div>';
+    }).join('')+'</div>'}
+    <div style="margin-top:12px"><button class="btn btn-outline btn-sm" data-nav="students">ټول وګورئ</button></div>
+  </div>
+  <div class="card">
+    <h2>🏅 ممتاز زده کوونکي — د ${JALALI_MONTHS[curJalali.jm-1]} میاشت</h2>
+    <p class="muted" style="margin-top:-8px; margin-bottom:14px;">هغه زده کوونکي چې دې میاشت کې یو ورځ هم غیرحاضر شوي نه دي</p>
+    ${!dashData.loaded ? `<div class="muted">... پورته کیږي</div>`
+      : dashData.excellentStudents.length===0 ? `<div class="muted">تر اوسه هیڅوک دا معیار ته نه دي رسېدلي (یا لا حاضري نه ده ثبت شوې)</div>`
+      : `<div class="att-list">${excellentList}</div>`
+    }
+  </div>
+  <div class="card">
+    <h2>پرون غیرحاضر شوي زده کوونکي</h2>
+    ${!dashData.loaded ? `<div class="muted">... پورته کیږي</div>`
+      : !dashData.yesterdayMarked ? `<div class="muted">د پرون (${toJalaliLabel(dashData.yesterdayDate)}) لپاره حاضري نه وه ثبت شوې.</div>`
+      : dashData.yesterdayAbsentees.length===0 ? `<div class="muted">پرون ټول زده کوونکي حاضر وو 🎉</div>`
+      : `<div class="att-list">${yList}</div>`
+    }
+    <div style="margin-top:14px;">
+      <button class="btn btn-outline btn-sm" id="goto-yesterday-att" data-date="${dashData.yesterdayDate}">د پرون بشپړه حاضري وګورئ</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>چټک لاسرسی</h2>
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-primary" data-nav="attendance">${ICONS.check} د نن حاضري ثبتول</button>
+      <button class="btn btn-outline" data-nav="students">${ICONS.plus} نوی زده کوونکی ثبتول</button>
+      <button class="btn btn-outline" data-nav="fees">${ICONS.cash} د میاشتې فیس کتل</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- students page ---------- */
+function renderStudentsPage(){
+  const rows = STATE.students.map(s=>{
+    const isSelected = ui.selectedIds.includes(s.id);
+    return `
+    <tr class="${isSelected?'row-selected':''}">
+      ${ui.selectMode ? `<td data-label=""><input type="checkbox" class="student-check" data-select="${s.id}" ${isSelected?'checked':''} /></td>` : ''}
+      <td data-label="نوم"><div style="font-weight:600">${escapeHtml(s.name)}</div><div class="muted">پلار: ${escapeHtml(s.father||'—')}</div></td>
+      <td data-label="ټولګی">${escapeHtml(s.klass||'—')}</td>
+      <td data-label="میاشتنۍ فیس">${fmtNum(s.fee)} ؋</td>
+      <td data-label="تلیفون">${escapeHtml(s.phone||'—')}</td>
+      ${!ui.selectMode ? `
+      <td class="actions-cell" data-label="کړنې">
+        <button class="icon-btn" data-edit="${s.id}" title="سمول">${ICONS.edit}</button>
+        <button class="icon-btn" data-del="${s.id}" title="ړنګول">${ICONS.trash}</button>
+      </td>` : ''}
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="page-head"><h1>زده کوونکي</h1><p>د مدرسې د ټولو زده کوونکو لیست</p></div>
+  <div class="card">
+    <div class="row-between">
+      <div class="muted">${STATE.students.length} زده کوونکي ثبت شوي</div>
+      <div style="display:flex; gap:8px;">
+        ${STATE.students.length>0 ? `
+          <button class="btn btn-outline btn-sm" id="toggle-select-mode-btn">
+            ${ui.selectMode ? 'لغوه کول' : '☑️ غوره کول (حذف لپاره)'}
+          </button>` : ''}
+        ${!ui.selectMode ? `<button class="btn btn-gold" id="add-student-btn">${ICONS.plus} نوی زده کوونکی</button>` : ''}
+      </div>
+    </div>
+    ${ui.selectMode ? `
+      <div class="row-between" style="margin-bottom:14px; padding:10px 12px; background:var(--ivory-dark); border-radius:10px;">
+        <div style="display:flex; gap:10px; align-items:center;">
+          <span class="muted">${ui.selectedIds.length} زده کوونکي غوره شوي</span>
+          <button class="btn btn-outline btn-sm" id="select-all-students-btn">ټول غوره کول</button>
+          <button class="btn btn-outline btn-sm" id="clear-selection-btn">پاکول</button>
+        </div>
+        <button class="btn btn-danger-outline btn-sm" id="delete-selected-btn" ${ui.selectedIds.length===0?'disabled':''}>${ICONS.trash} غوره شوي حذف کول</button>
+      </div>
+    ` : ''}
+    ${STATE.students.length===0 ? `
+      <div class="empty-state">${ICONS.star}<div>تر اوسه هیڅ زده کوونکی ثبت شوی نه دی</div></div>
+    ` : `
+      <table class="responsive-table">
+        <thead><tr>${ui.selectMode?'<th></th>':''}<th>نوم</th><th>ټولګی</th><th>میاشتنۍ فیس</th><th>تلیفون</th>${!ui.selectMode?'<th></th>':''}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `}
+  </div>`;
+}
+
+function renderStudentModal(){
+  if(ui.editingId === undefined && !ui.showAddModal) return '';
+  const editing = ui.editingId ? STATE.students.find(s=>s.id===ui.editingId) : null;
+  return `
+  <div class="modal-overlay" id="student-modal-overlay">
+    <div class="modal">
+      <h2>${editing? 'د زده کوونکي سمول' : 'نوی زده کوونکی'}</h2>
+      <form id="student-form">
+        <div class="field"><label>بشپړ نوم</label><input name="name" value="${editing?escapeHtml(editing.name):''}" required /></div>
+        <div class="form-grid">
+          <div class="field"><label>د پلار نوم</label><input name="father" value="${editing?escapeHtml(editing.father||''):''}" /></div>
+          <div class="field"><label>ټولګی / درجه</label><input name="klass" value="${editing?escapeHtml(editing.klass||''):''}" /></div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>میاشتنۍ فیس (؋)</label><input name="fee" type="number" min="0" value="${editing?editing.fee:STATE.settings.defaultFee}" /></div>
+          <div class="field"><label>د تلیفون شمېره</label><input name="phone" value="${editing?escapeHtml(editing.phone||''):''}" /></div>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary" style="flex:1">خوندي کول</button>
+          <button type="button" class="btn btn-outline" id="modal-cancel" style="flex:1">لغوه کول</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+}
+
+function renderDeleteConfirm(){
+  if(!ui.deleteConfirmId) return '';
+  const s = STATE.students.find(x=>x.id===ui.deleteConfirmId);
+  if(!s) return '';
+  return `
+  <div class="modal-overlay" id="del-modal-overlay">
+    <div class="modal" style="max-width:380px">
+      <h2>ړنګول</h2>
+      <p>ایا تاسو ډاډه یاست چې غواړئ <b>${escapeHtml(s.name)}</b> حذف کړئ؟ دا کړنه بیرته نه اخیستل کیږي.</p>
+      <div class="modal-actions">
+        <button class="btn btn-danger-outline" id="confirm-del" style="flex:1">هو، ړنګول</button>
+        <button class="btn btn-outline" id="cancel-del" style="flex:1">نه</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderDeleteAllConfirm(){
+  if(!ui.deleteSelectedConfirm) return '';
+  const selected = STATE.students.filter(s=>ui.selectedIds.includes(s.id));
+  const namesPreview = selected.slice(0,5).map(s=>escapeHtml(s.name)).join('، ');
+  const more = selected.length>5 ? ` … او ${selected.length-5} نور` : '';
+  return `
+  <div class="modal-overlay" id="del-all-modal-overlay">
+    <div class="modal" style="max-width:380px">
+      <h2 style="color:var(--danger);">⚠️ غوره شوي زده کوونکي حذف کول</h2>
+      <p>ایا تاسو ډاډه یاست چې غواړئ دا <b>${selected.length}</b> زده کوونکي حذف کړئ؟</p>
+      <p class="muted">${namesPreview}${more}</p>
+      <p style="color:var(--danger); font-weight:700;">دا کړنه بیرته نه اخیستل کیږي!</p>
+      <div class="modal-actions">
+        <button class="btn btn-danger-outline" id="confirm-del-all" style="flex:1">هو، حذف کړئ</button>
+        <button class="btn btn-outline" id="cancel-del-all" style="flex:1">نه، لغوه یې کړئ</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- attendance page ---------- */
+async function initAttendancePage(){
+  if(!ui.attDate) ui.attDate = todayStr();
+  if(!ui.attCache[ui.attDate]){
+    const rec = await loadAttendance(ui.attDate);
+    if(!ui.attCache[ui.attDate]){ ui.attCache[ui.attDate] = rec; } // don't clobber an optimistic change made while loading
+    render();
+  }
+}
+function renderAttendancePage(){
+  if(!ui.attDate) ui.attDate = todayStr();
+  const isLoaded = !!ui.attCache[ui.attDate];
+  if(!isLoaded){ initAttendancePage(); }
+  const rec = ui.attCache[ui.attDate] || {};
+  const rows = STATE.students.map(s=>{
+    const status = rec[s.id];
+    return `
+    <div class="att-row">
+      <div><div class="name">${escapeHtml(s.name)}</div><div class="sub">${escapeHtml(s.klass||'')}</div></div>
+      <div class="toggle-group">
+        <button class="toggle-btn present ${status==='present'?'active':''}" data-att="${s.id}" data-status="present">حاضر</button>
+        <button class="toggle-btn absent ${status==='absent'?'active':''}" data-att="${s.id}" data-status="absent">غیرحاضر</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+  <div class="page-head"><h1>حاضري</h1><p>د ورځې پر بنسټ د زده کوونکو حاضري ثبتول</p></div>
+  <div class="card">
+    <div class="row-between">
+      <div class="field" style="margin:0">
+        <label>نېټه</label>
+        <input type="date" id="att-date-input" value="${ui.attDate}" />
+        <div class="muted" style="margin-top:5px;">📅 ${toJalaliLabel(ui.attDate)} (هجري شمسي)</div>
+      </div>
+      <button class="btn btn-outline btn-sm" id="mark-all-present" ${isLoaded?'':'disabled'}>${(isLoaded&&STATE.students.length>0&&STATE.students.every(s=>rec[s.id]==='present'))?'ټول لغوه کول':'ټول حاضر نښه کول'}</button>
+    </div>
+    ${!isLoaded ? `<div class="muted">... پورته کیږي</div>`
+      : STATE.students.length===0 ? `<div class="empty-state">${ICONS.star}<div>لومړی زده کوونکي اضافه کړئ</div></div>`
+      : `<div class="att-list">${rows}</div>`}
+  </div>`;
+}
+
+/* ---------- fees page ---------- */
+let feeCache = { month:null, pays:{}, loaded:false };
+async function loadFeeData(ym){
+  const pays = await getMonthPayments(ym);
+  feeCache = { month:ym, pays, loaded:true };
+  if(STATE.view==='fees'){ render(); }
+}
+function renderFeesPage(){
+  if(!ui.feeMonth){ const cur = currentJalaliYM(); ui.feeMonth = jalaliKey(cur.jy, cur.jm); }
+  if(feeCache.month !== ui.feeMonth || !feeCache.loaded){
+    feeCache = { month:ui.feeMonth, pays:{}, loaded:false };
+    loadFeeData(ui.feeMonth);
+  }
+  const isLoaded = feeCache.loaded;
+  const rows = STATE.students.map(s=>{
+    const total = Number(s.fee);
+    const payInfo = feeCache.pays[s.id];
+    const isPaid = payInfo && payInfo.paid;
+    return `
+    <tr>
+      <td data-label="زده کوونکی"><div style="font-weight:600">${escapeHtml(s.name)}</div><div class="muted">${escapeHtml(s.klass||'')}</div></td>
+      <td class="fee-total" data-label="میاشتنۍ فیس">${fmtNum(total)} ؋</td>
+      <td data-label="حالت">${isPaid ? `<span class="badge badge-success">${ICONS.check} ورکړی شوی</span>` : `<span class="badge badge-danger">نه‌ورکړی</span>`}</td>
+      <td data-label="">
+        ${!isLoaded ? ''
+          : isPaid
+          ? `<button class="btn btn-outline btn-sm" data-unpay="${s.id}">لغوه کول</button>`
+          : `<button class="btn btn-gold btn-sm" data-pay="${s.id}" data-amount="${total}">ورکړل شوی نښه کول</button>`}
+      </td>
+    </tr>`;
+  }).join('');
+
+  const unpaidCount = STATE.students.filter(s=> !(feeCache.pays[s.id] && feeCache.pays[s.id].paid)).length;
+  const [selJy, selJm] = ui.feeMonth.split('-').map(Number);
+  const curJy = currentJalaliYM().jy;
+  const yearOptions = [];
+  for(let y=curJy-2; y<=curJy+1; y++){ yearOptions.push(`<option value="${y}" ${y===selJy?'selected':''}>${y}</option>`); }
+  const monthOptions = JALALI_MONTHS.map((m,idx)=>`<option value="${idx+1}" ${idx+1===selJm?'selected':''}>${m}</option>`).join('');
+
+  return `
+  <div class="page-head"><h1>میاشتنۍ فیس</h1><p>د میاشتې فیس او د تادیې حالت (هجري شمسي میاشت)</p></div>
+  <div class="card">
+    <div class="row-between">
+      <div style="display:flex; gap:8px; align-items:end;">
+        <div class="field" style="margin:0"><label>میاشت</label><select id="fee-month-select">${monthOptions}</select></div>
+        <div class="field" style="margin:0"><label>کال</label><select id="fee-year-select">${yearOptions}</select></div>
+      </div>
+      <div class="badge badge-danger" style="font-size:13px">${unpaidCount} زده کوونکي نه‌ورکړی فیس لري</div>
+    </div>
+    ${!isLoaded ? `<div class="muted">... پورته کیږي</div>`
+      : STATE.students.length===0 ? `<div class="empty-state">${ICONS.star}<div>لومړی زده کوونکي اضافه کړئ</div></div>` : `
+    <table class="responsive-table">
+      <thead><tr><th>زده کوونکی</th><th>میاشتنۍ فیس</th><th>حالت</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`}
+  </div>`;
+}
+
+/* ---------- settings page ---------- */
+function renderSettingsPage(){
+  const curBranch = BRANCHES[STATE.branch];
+  return `
+  <div class="page-head"><h1>تنظیمات</h1><p>د مدرسې او سیسټم عمومي تنظیمات</p></div>
+  <div class="card">
+    <h2>برخه (مدرسه)</h2>
+    <div style="flex:1; min-width:150px; border:1.5px solid var(--gold-500); border-radius:12px; padding:14px; background:#FBF6E8; max-width:260px;">
+      <div style="font-size:22px; margin-bottom:4px;">${curBranch.icon}</div>
+      <div style="font-weight:700; color:var(--green-900); margin-bottom:2px;">${curBranch.label}</div>
+      <div class="muted">${curBranch.teacher}</div>
+    </div>
+    <p class="muted" style="margin-top:12px;">د بلې مدرسې معلوماتو ته د تلو لپاره، لومړی وتل وکړئ او د هغې مدرسې پټنوم دننه کړئ.</p>
+  </div>
+  <div class="card">
+    <h2>عمومي تنظیمات</h2>
+    <form id="settings-form">
+      <div class="field"><label>د مدرسې نوم</label><input name="schoolName" value="${escapeHtml(STATE.settings.schoolName)}" /></div>
+      <div class="field"><label>معیاري میاشتنۍ فیس (؋)</label><input name="defaultFee" type="number" min="0" value="${STATE.settings.defaultFee}" /></div>
+      <button class="btn btn-primary" type="submit">خوندي کول</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>د ${curBranch.label} پټنوم بدلول</h2>
+    <form id="password-form">
+      <div class="field"><label>اوسنی پټنوم</label><input name="current" type="password" /></div>
+      <div class="form-grid">
+        <div class="field"><label>نوی پټنوم</label><input name="newpw" type="password" /></div>
+        <div class="field"><label>نوی پټنوم بیا ولیکئ</label><input name="newpw2" type="password" /></div>
+      </div>
+      <button class="btn btn-gold" type="submit">پټنوم بدلول</button>
+    </form>
+  </div>`;
+}
+
+/* ======================= escape ======================= */
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ======================= event binding ======================= */
+function bindShellEvents(){
+  document.querySelectorAll('[data-nav]').forEach(el=>{
+    el.addEventListener('click', ()=> goto(el.getAttribute('data-nav')));
+  });
+  document.querySelectorAll('[data-logout]').forEach(el=>el.addEventListener('click', doLogout));
+  const lo = document.getElementById('logout-btn');
+  if(lo) lo.addEventListener('click', doLogout);
+  const mtlo = document.getElementById('mt-logout-btn');
+  if(mtlo) mtlo.addEventListener('click', doLogout);
+
+  // students
+  const addBtn = document.getElementById('add-student-btn');
+  if(addBtn) addBtn.addEventListener('click', ()=>{ ui.showAddModal=true; ui.editingId=null; render(); });
+  document.querySelectorAll('[data-edit]').forEach(el=>{
+    el.addEventListener('click', ()=>{ ui.editingId = el.getAttribute('data-edit'); ui.showAddModal=true; render(); });
+  });
+  document.querySelectorAll('[data-del]').forEach(el=>{
+    el.addEventListener('click', ()=> askDeleteStudent(el.getAttribute('data-del')));
+  });
+  const sf = document.getElementById('student-form');
+  if(sf) sf.addEventListener('submit', submitStudent);
+  const mc = document.getElementById('modal-cancel');
+  if(mc) mc.addEventListener('click', ()=>{ ui.editingId=undefined; ui.showAddModal=false; render(); });
+  const cd = document.getElementById('confirm-del');
+  if(cd) cd.addEventListener('click', confirmDeleteStudent);
+  const cnd = document.getElementById('cancel-del');
+  if(cnd) cnd.addEventListener('click', ()=>{ ui.deleteConfirmId=null; render(); });
+  const toggleSelBtn = document.getElementById('toggle-select-mode-btn');
+  if(toggleSelBtn) toggleSelBtn.addEventListener('click', toggleSelectMode);
+  document.querySelectorAll('[data-select]').forEach(el=>{
+    el.addEventListener('change', ()=> toggleStudentSelection(el.getAttribute('data-select')));
+  });
+  const selectAllBtn = document.getElementById('select-all-students-btn');
+  if(selectAllBtn) selectAllBtn.addEventListener('click', selectAllStudents);
+  const clearSelBtn = document.getElementById('clear-selection-btn');
+  if(clearSelBtn) clearSelBtn.addEventListener('click', clearStudentSelection);
+  const delSelBtn = document.getElementById('delete-selected-btn');
+  if(delSelBtn) delSelBtn.addEventListener('click', askDeleteSelected);
+  const cda = document.getElementById('confirm-del-all');
+  if(cda) cda.addEventListener('click', confirmDeleteSelected);
+  const cnda = document.getElementById('cancel-del-all');
+  if(cnda) cnda.addEventListener('click', ()=>{ ui.deleteSelectedConfirm=false; render(); });
+
+  // dashboard
+  const gotoYestBtn = document.getElementById('goto-yesterday-att');
+  if(gotoYestBtn) gotoYestBtn.addEventListener('click', ()=>{
+    ui.attDate = gotoYestBtn.getAttribute('data-date');
+    goto('attendance');
+  });
+
+  // attendance
+  const dateInput = document.getElementById('att-date-input');
+  if(dateInput) dateInput.addEventListener('change', ()=>{
+    ui.attDate = dateInput.value;
+    render();
+  });
+  const mapBtn = document.getElementById('mark-all-present');
+  if(mapBtn) mapBtn.addEventListener('click', ()=> markAllPresent(ui.attDate));
+  document.querySelectorAll('[data-att]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      saveAttendanceRow(ui.attDate, el.getAttribute('data-att'), el.getAttribute('data-status'));
+    });
+  });
+
+  // fees
+  const feeMonthSel = document.getElementById('fee-month-select');
+  const feeYearSel = document.getElementById('fee-year-select');
+  function onFeePeriodChange(){
+    if(!feeMonthSel || !feeYearSel) return;
+    ui.feeMonth = jalaliKey(Number(feeYearSel.value), Number(feeMonthSel.value));
+    feeCache.loaded = false;
+    render();
+  }
+  if(feeMonthSel) feeMonthSel.addEventListener('change', onFeePeriodChange);
+  if(feeYearSel) feeYearSel.addEventListener('change', onFeePeriodChange);
+  document.querySelectorAll('[data-pay]').forEach(el=>{
+    el.addEventListener('click', ()=> markPaid(ui.feeMonth, el.getAttribute('data-pay'), Number(el.getAttribute('data-amount'))));
+  });
+  document.querySelectorAll('[data-unpay]').forEach(el=>{
+    el.addEventListener('click', ()=> unmarkPaid(ui.feeMonth, el.getAttribute('data-unpay')));
+  });
+
+  // settings
+  const setF = document.getElementById('settings-form');
+  if(setF) setF.addEventListener('submit', updateSettings);
+  const pwF = document.getElementById('password-form');
+  if(pwF) pwF.addEventListener('submit', changePassword);
+}
+
+/* ===== pull down to refresh (shows the splash again) ===== */
+(function(){
+  var ind=document.createElement('div');ind.id='ptr';ind.textContent='↓ ښکته کش کړئ';document.body.appendChild(ind);
+  var sy=0,dy=0,active=false;
+  function sc(){return document.querySelector('.main')||document.querySelector('.auth-screen');}
+  document.addEventListener('touchstart',function(e){
+    if(document.querySelector('.modal-overlay')||document.getElementById('splash')||e.target.closest('#modebar')||e.touches.length!==1){active=false;return;}
+    var s=sc(); if(s&&s.scrollTop<=0){sy=e.touches[0].clientY;dy=0;active=true;}else{active=false;}
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!active)return; dy=e.touches[0].clientY-sy;
+    if(dy<=0){ind.style.transform='translate(-50%,-70px)';return;}
+    ind.style.transform='translate(-50%,'+(Math.min(dy*0.5,80)-70)+'px)';
+    ind.textContent=dy>110?'↑ پرېږدئ چې تازه شي':'↓ ښکته کش کړئ';
+  },{passive:true});
+  document.addEventListener('touchend',function(){
+    if(!active)return; active=false; ind.style.transform='translate(-50%,-70px)';
+    if(dy>110){window.pullRefresh();} dy=0;
+  });
+  window.pullRefresh=async function(){
+    if(window.playSplash)window.playSplash(2200);
+    try{
+      if(STATE.authed){ui.attCache={};dashData.loaded=false;feeCache={month:null,pays:{},loaded:false};await loadStudents();}
+      render();
+    }catch(e){}
+  };
+})();
+
+/* ===== iPhone-camera style page selector ===== */
+(function(){
+  var bar=document.createElement('div'); bar.id='modebar';
+  var items=[['dashboard','کورپاڼه'],['students','زده کوونکي'],['attendance','حاضري'],['fees','میاشتنۍ فیس'],['settings','تنظیمات']];
+  bar.innerHTML='<div id="modetrack">'+items.map(function(i){return '<button class="mode-item" data-mode="'+i[0]+'">'+i[1]+'</button>'}).join('')+'</div><div class="mode-dot"></div>';
+  document.body.appendChild(bar);
+  var track=bar.firstChild,timer=null,prog=false;
+  function center(smooth){var a=track.querySelector('.mode-item.active');if(!a)return;prog=true;
+    track.scrollTo({left:a.offsetLeft-(track.clientWidth-a.offsetWidth)/2,behavior:smooth?'smooth':'auto'});setTimeout(function(){prog=false},smooth?500:80);}
+  window.updateModeBar=function(){
+    var show=STATE.authed&&items.some(function(i){return i[0]===STATE.view});
+    bar.style.display=show?'':'none';
+    track.querySelectorAll('.mode-item').forEach(function(b){b.classList.toggle('active',b.dataset.mode===STATE.view)});
+    if(show)center(true);
+  };
+  track.addEventListener('click',function(e){var b=e.target.closest('.mode-item');if(b&&b.dataset.mode!==STATE.view)goto(b.dataset.mode);});
+  track.addEventListener('scroll',function(){
+    if(prog)return;clearTimeout(timer);
+    timer=setTimeout(function(){var mid=track.scrollLeft+track.clientWidth/2,best=null,bd=1e9;
+      track.querySelectorAll('.mode-item').forEach(function(b){var d=Math.abs(b.offsetLeft+b.offsetWidth/2-mid);if(d<bd){bd=d;best=b}});
+      if(best&&best.dataset.mode!==STATE.view)goto(best.dataset.mode);else center(true);},140);
+  },{passive:true});
+})();
+
+boot();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    var had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!(typeof STATE!=='undefined'&&STATE.authed)){done=true;location.reload();}});
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+<script>(function(){var el=document.getElementById("splash"),html=el?el.outerHTML:"";
+function hideLater(s,ms){setTimeout(function(){s.classList.add("hide");setTimeout(function(){s.remove()},650)},ms)}
+if(el)hideLater(el,3000);
+var svg=(el&&el.querySelector("svg"))?el.querySelector("svg").outerHTML:"";
+window.playSplash=function(ms,custom){var o=document.getElementById("splash");if(o)o.remove();document.body.insertAdjacentHTML("afterbegin",custom||html);hideLater(document.getElementById("splash"),ms||3000)};
+window.showWelcome=function(id){var b=BRANCHES[id];if(!b)return;var w=id==="morning"?"MORNING":"EVENING";
+var t=function(d,st,tx){return '<div class="sptxt" style="animation-delay:'+d+'s;'+st+'">'+tx+'</div>'};
+window.playSplash(3800,'<div id="splash"><div class="glow"></div>'+svg+
+t(1.5,'font-size:14px;color:#94a3b8;letter-spacing:1px;margin-top:4px','Welcome to')+
+t(1.7,'font-size:25px;font-weight:800;color:#fff','Waqar<span style="color:#67e8f9">Design</span> Madrasa')+
+t(2.0,'margin-top:10px;font-size:30px;font-weight:800;letter-spacing:6px;background:linear-gradient(90deg,#60a5fa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent',b.icon+' '+w)+
+t(2.3,'font-family:Amiri,serif;font-size:19px;color:#e2e8f0;margin-top:8px;text-align:center;padding:0 16px',b.label+' — '+b.teacher)+'</div>');};})();</script>
+<script>(function(){var BUILD="2026-11-12-c",shown=false;
+function wipe(){var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));
+if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));
+Promise.all(p).catch(function(){}).then(function(){location.reload()});}
+function bar(){if(shown)return;shown=true;var d=document.createElement("div");d.id="updbar";d.innerHTML="<span>نوی نسخه شته</span><button>تازه کول</button>";d.querySelector("button").onclick=wipe;document.body.appendChild(d);}
+function check(){fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){
+if(v&&v.build&&v.build!==BUILD){if(typeof STATE!=="undefined"&&STATE.authed){bar();}else if(sessionStorage.getItem("wiped")!==v.build){sessionStorage.setItem("wiped",v.build);wipe();}}}).catch(function(){});}
+window.addEventListener("load",function(){setTimeout(check,1500)});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){check();if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()});}});
+})();</script>
+</body>
+</html>

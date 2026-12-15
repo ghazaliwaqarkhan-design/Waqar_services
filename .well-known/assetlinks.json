@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.scintillating_genie_213acf.twa",
+        "sha256_cert_fingerprints": ["1E:42:25:EC:2B:E6:76:B3:18:E8:72:C7:B4:BB:B2:09:6E:A2:EE:FA:7F:45:14:3E:9E:57:A9:D2:09:0D:14:21"]
+      }
+    }]

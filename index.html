@@ -443,6 +443,12 @@ background-image:linear-gradient(to right,rgba(255,255,255,.03) 1px,transparent 
 #receipt-print-area .r-row b{text-align:left}
 #receipt-print-area .r-total{font-size:17px;font-weight:800}
 #receipt-print-area .r-sign{margin-top:26px;display:flex;justify-content:space-between;font-size:13px;color:#334155}
+.avatar{overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-field{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.photo-preview{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--gold-500);background:var(--ivory-dark)}
+.photo-preview-empty{display:inline-flex;align-items:center;justify-content:center;font-size:28px;color:#94a3b8}
+.absent-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.restore-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 @media print{
   body *{visibility:hidden}
   #receipt-print-area,#receipt-print-area *{visibility:visible}
@@ -589,6 +595,18 @@ async function storeListKeys(prefix){
   }catch(e){ return []; }
 }
 
+async function storeDelete(key){
+  try{ localStorage.removeItem(LS_PREFIX + key); }catch(e){}
+  if(db){
+    try{ await db.collection('madrasa_usman_kv').doc(key).delete(); setConnected(true); return true; }
+    catch(e){ setConnected(false); }
+  }
+  if(HAS_ARTIFACT_STORAGE){
+    try{ if(window.storage.delete) await window.storage.delete(key, false); }catch(e){}
+  }
+  return true;
+}
+
 /* one-time migration: if this browser has old local-only data but the
    shared database is empty, copy it up so nothing is lost */
 async function migrateLocalToCloudIfNeeded(){
@@ -667,7 +685,7 @@ let STATE = {
   loadingSetup: true,
   branch: getSavedBranch(),
 };
-let ui = { editingStudentId: null, attDate: null, feeMonth: null, attCache:{}, deleteConfirmId:null, loginBranch: null, selectMode: false, selectedIds: [], deleteSelectedConfirm: false, studentSearch: '', studentClassFilter: '', receiptStudentId: null };
+let ui = { editingStudentId: null, attDate: null, feeMonth: null, attCache:{}, deleteConfirmId:null, loginBranch: null, selectMode: false, selectedIds: [], deleteSelectedConfirm: false, studentSearch: '', studentClassFilter: '', receiptStudentId: null, pendingPhoto: undefined };
 
 function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
 function monthStr(){ return todayStr().slice(0,7); }
@@ -933,7 +951,7 @@ async function submitStudent(e){
   const f = e.target;
   const name = f.name.value.trim();
   const father = f.father.value.trim();
-  const klass = f.klass.value.trim();
+  const klass = f.klass.value === '__other__' ? f.klassOther.value.trim() : f.klass.value.trim();
   const fee = Number(f.fee.value) || STATE.settings.defaultFee;
   const phone = f.phone.value.trim();
   if(!name){ toast('د زده کوونکي نوم ولیکئ'); return; }
@@ -942,16 +960,22 @@ async function submitStudent(e){
     return;
   }
 
-  if(ui.editingId){
-    const st = STATE.students.find(s=>s.id===ui.editingId);
-    Object.assign(st, {name, father, klass, fee, phone});
+  const existing = ui.editingId ? STATE.students.find(s=>s.id===ui.editingId) : null;
+  const photo = ui.pendingPhoto !== undefined ? ui.pendingPhoto : (existing && existing.photo ? existing.photo : null);
+  if(photo && !photoDataUrlOk(photo)){ toast('عکس ډېر لوی دی، بل عکس وټاکئ'); return; }
+  if(existing){
+    Object.assign(existing, {name, father, klass, fee, phone});
+    if(photo) existing.photo = photo; else delete existing.photo;
   } else {
-    STATE.students.push({
+    const rec = {
       id: 'st_' + Date.now() + '_' + Math.floor(Math.random()*1000),
       name, father, klass, fee, phone,
       createdAt: todayStr()
-    });
+    };
+    if(photo) rec.photo = photo;
+    STATE.students.push(rec);
   }
+  ui.pendingPhoto = undefined;
   ui.editingId = null;
   ui.showAddModal = false;
   render();
@@ -1115,6 +1139,77 @@ function computeAttendancePct(present, absent, late){
 }
 /* == /wa/report helpers == */
 
+const COMMON_CLASSES = ['قاعده','ناظره','حفظ','تجوید','لومړی ټولګی','دوهم ټولګی','دریم ټولګی','څلورم ټولګی','پنځم ټولګی','شپږم ټولګی'];
+function classOptionsFor(students, current){
+  const seen = new Set(); const out = [];
+  const add = v=>{ const k=String(v||'').trim(); if(k && !seen.has(k)){ seen.add(k); out.push(k); } };
+  COMMON_CLASSES.forEach(add);
+  (students||[]).map(s=>s && s.klass).filter(Boolean).sort().forEach(add);
+  add(current);
+  return out;
+}
+const PHOTO_MAX_BYTES = 60000;
+function photoDataUrlOk(dataUrl, maxBytes){
+  if(typeof dataUrl !== 'string') return false;
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if(!m) return false;
+  const approxBytes = Math.floor(m[1].length * 3 / 4);
+  return approxBytes > 0 && approxBytes <= (maxBytes || PHOTO_MAX_BYTES);
+}
+function whatsappAbsentMessage(student, dateLabel, branchLabel, schoolName){
+  return 'السلام علیکم!\nد ' + schoolName + ' (' + branchLabel + ') له خوا خبر درکوو چې زده کوونکی ' + student.name + ' نن (' + dateLabel + ') غیرحاضر و.\nمهرباني وکړئ موږ ته د غیرحاضرۍ لامل ووایئ. مننه! 🤲';
+}
+function studentAvatarHtml(s){
+  if(s && photoDataUrlOk(s.photo)){
+    return '<span class="avatar"><img src="' + escapeHtml(s.photo) + '" alt="" /></span>';
+  }
+  const initials = String((s && s.name) || '?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('') || '?';
+  return '<span class="avatar">' + escapeHtml(initials) + '</span>';
+}
+async function compressStudentPhoto(file){
+  if(!file || !/^image\//.test(file.type || '')) throw new Error('not-image');
+  let bitmap = null, url = null;
+  try{
+    if(window.createImageBitmap){ try{ bitmap = await createImageBitmap(file); }catch(e){} }
+    if(!bitmap){
+      url = URL.createObjectURL(file);
+      bitmap = await new Promise((resolve,reject)=>{
+        const img = new Image();
+        img.onload = ()=>resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+    const srcW = bitmap.width, srcH = bitmap.height;
+    if(!srcW || !srcH) throw new Error('bad-image');
+    for(const maxDim of [240, 200, 160, 120]){
+      const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(srcW * scale));
+      canvas.height = Math.max(1, Math.round(srcH * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for(const q of [0.75, 0.6, 0.45, 0.3]){
+        const dataUrl = canvas.toDataURL('image/jpeg', q);
+        if(photoDataUrlOk(dataUrl)) return dataUrl;
+      }
+    }
+    throw new Error('too-large');
+  } finally {
+    if(url) URL.revokeObjectURL(url);
+    if(bitmap && bitmap.close) { try{ bitmap.close(); }catch(e){} }
+  }
+}
+function openWhatsAppAbsent(studentId, dateStr){
+  const s = STATE.students.find(x=>x.id===studentId);
+  if(!s) return;
+  const phone = normalizePhone(s.phone);
+  if(!phone){ toast('د تلیفون شمېره سمه نه ده'); return; }
+  const msg = whatsappAbsentMessage(s, toJalaliLabel(dateStr || todayStr()), BRANCHES[STATE.branch].label, STATE.settings.schoolName);
+  window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank');
+}
+
 function openWhatsAppFee(studentId){
   const s = STATE.students.find(x=>x.id===studentId);
   if(!s) return;
@@ -1214,6 +1309,104 @@ async function exportBackupJSON(){
       JSON.stringify(backup, null, 2), 'application/json');
     toast('بیک اپ ډاونلوډ شو');
   }catch(e){ toast('بیک اپ جوړ نه شو، بیا هڅه وکړئ'); }
+}
+
+/* ======================= backup restore ======================= */
+function validateBackup(data, currentBranch){
+  const fail = msg => ({ ok:false, error:msg });
+  if(!data || typeof data !== 'object' || Array.isArray(data)) return fail('فایل سم بیک اپ نه دی');
+  if(data.app !== 'Uthman ibn Affan Madrasa Management') return fail('دا فایل د دې مدرسې اپ بیک اپ نه دی');
+  if(data.branch !== 'morning' && data.branch !== 'evening') return fail('په بیک اپ کې مدرسه (برخه) معلومه نه ده');
+  if(!Array.isArray(data.students)) return fail('په بیک اپ کې د زده کوونکو لیست نشته');
+  const isPlainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  if(data.attendance != null && !isPlainObj(data.attendance)) return fail('د حاضري معلومات سم نه دي');
+  if(data.payments != null && !isPlainObj(data.payments)) return fail('د فیس معلومات سم نه دي');
+  if(data.settings != null && !isPlainObj(data.settings)) return fail('تنظیمات سم نه دي');
+  const students = [];
+  for(const raw of data.students){
+    if(!isPlainObj(raw) || !String(raw.id||'').trim() || !String(raw.name||'').trim()){
+      return fail('په بیک اپ کې یو زده کوونکی سم معلومات نه لري');
+    }
+    const st = {
+      id: String(raw.id), name: String(raw.name),
+      father: String(raw.father||''), klass: String(raw.klass||''),
+      fee: Number(raw.fee)||0, phone: String(raw.phone||'')
+    };
+    if(raw.createdAt) st.createdAt = String(raw.createdAt);
+    if(photoDataUrlOk(raw.photo)) st.photo = raw.photo;
+    students.push(st);
+  }
+  const cleanRecords = (obj, label) => {
+    const out = {};
+    for(const [k,v] of Object.entries(obj || {})){
+      if(!isPlainObj(v)) return null;
+      out[String(k)] = v;
+    }
+    return out;
+  };
+  const attendance = cleanRecords(data.attendance);
+  if(!attendance) return fail('د حاضري معلومات سم نه دي');
+  const payments = cleanRecords(data.payments);
+  if(!payments) return fail('د فیس معلومات سم نه دي');
+  const settings = {};
+  if(isPlainObj(data.settings)){
+    if(typeof data.settings.schoolName === 'string' && data.settings.schoolName.trim()) settings.schoolName = data.settings.schoolName.trim();
+    if(Number(data.settings.defaultFee) > 0) settings.defaultFee = Number(data.settings.defaultFee);
+    // passwords / hashes / salts in the file are always ignored
+  }
+  return {
+    ok: true,
+    branch: data.branch,
+    branchMismatch: data.branch !== currentBranch,
+    exportedAt: typeof data.exportedAt === 'string' ? data.exportedAt : '',
+    summary: {
+      students: students.length,
+      attendance: Object.keys(attendance).length,
+      payments: Object.keys(payments).length
+    },
+    cleaned: { students, attendance, payments, settings }
+  };
+}
+async function handleRestoreFile(file){
+  if(!file) return;
+  let parsed;
+  try{ parsed = JSON.parse(await file.text()); }
+  catch(e){ toast('❌ فایل ونه لوستل شو — سم بیک اپ JSON فایل وټاکئ'); return; }
+  const v = validateBackup(parsed, STATE.branch);
+  if(!v.ok){ toast('❌ ' + v.error); return; }
+  const curLabel = BRANCHES[STATE.branch].label;
+  const fileLabel = BRANCHES[v.branch].label;
+  let msg = '♻️ بیک اپ بېرته راوستل؟\n\n';
+  if(v.branchMismatch){
+    msg += '⚠️ پام وکړئ: دا بیک اپ د «' + fileLabel + '» دی، خو تاسو اوس په «' + curLabel + '» کې یاست!\n\n';
+  }
+  msg += 'په فایل کې:\n• زده کوونکي: ' + v.summary.students +
+    '\n• د حاضري ورځې: ' + v.summary.attendance +
+    '\n• د فیس میاشتې: ' + v.summary.payments +
+    (v.exportedAt ? '\n• د بیک اپ نېټه: ' + v.exportedAt.slice(0,10) : '') +
+    '\n\n⚠️ د «' + curLabel + '» اوسني معلومات به په دې معلوماتو بدل شي. پټنومونه نه بدلیږي.\n\nایا ډاډه یاست؟';
+  if(!confirm(msg)) return;
+  try{
+    toast('بیک اپ بېرته راوستل کیږي…');
+    const oldAttKeys = await storeListKeys(bk('att:'));
+    const oldPayKeys = await storeListKeys(bk('pay:'));
+    await storeSet(bk('students'), v.cleaned.students);
+    for(const [k,val] of Object.entries(v.cleaned.attendance)) await storeSet(bk('att:'+k), val);
+    for(const [k,val] of Object.entries(v.cleaned.payments)) await storeSet(bk('pay:'+k), val);
+    for(const k of oldAttKeys){ if(!(k.slice(bk('att:').length) in v.cleaned.attendance)) await storeDelete(k); }
+    for(const k of oldPayKeys){ if(!(k.slice(bk('pay:').length) in v.cleaned.payments)) await storeDelete(k); }
+    const keepPasswords = STATE.settings.passwords;
+    STATE.settings = Object.assign({}, STATE.settings, v.cleaned.settings);
+    STATE.settings.passwords = keepPasswords;
+    delete STATE.settings.password;
+    await storeSet('settings', STATE.settings);
+    STATE.students = v.cleaned.students;
+    ui.attCache = {}; ui.selectedIds = []; ui.studentSearch = ''; ui.studentClassFilter = '';
+    feeCache = { month:null, pays:{}, loaded:false };
+    dashData.loaded = false;
+    render();
+    toast('✅ بیک اپ بېرته راوستل شو');
+  }catch(e){ toast('❌ بیک اپ بېرته رانه وستل شو، بیا هڅه وکړئ'); }
 }
 /* ---- minimal XLSX writer (stored ZIP + SpreadsheetML, no CDN) ---- */
 const CRC_TABLE = (()=>{ const t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); t[n]=c>>>0; } return t; })();
@@ -1610,7 +1803,7 @@ function renderDashboard(){
     <div style="margin-top:14px; font-weight:700;">نن غیرحاضر زده کوونکي</div>
     ${dashData.todayAbsentees.length===0
       ? `<div class="muted" style="margin-top:6px;">نن تر اوسه هیڅوک غیرحاضر نه دی نښه شوی</div>`
-      : `<div class="att-list" style="margin-top:8px;">${dashData.todayAbsentees.map(s=>`<div class="att-row"><div><div class="name">${escapeHtml(s.name)}</div><div class="sub">${escapeHtml(s.klass||'')}</div></div><span class="badge badge-danger">غیرحاضر</span></div>`).join('')}</div>`}
+      : `<div class="att-list" style="margin-top:8px;">${dashData.todayAbsentees.map(s=>`<div class="att-row"><div class="row-flex">${studentAvatarHtml(s)}<div><div class="name">${escapeHtml(s.name)}</div><div class="sub">${escapeHtml(s.klass||'')}</div></div></div><div class="absent-actions"><span class="badge badge-danger">غیرحاضر</span>${s.phone?`<button class="btn btn-wa btn-sm" data-wa-absent="${s.id}" data-date="${todayStr()}">💬 واټساپ</button>`:''}</div></div>`).join('')}</div>`}
     `}
   </div>
   <div class="card">
@@ -1618,7 +1811,7 @@ function renderDashboard(){
     ${STATE.students.length===0 ? '<div class="muted">تر اوسه هیڅ زده کوونکی نشته</div>' : '<div class="att-list">'+STATE.students.slice(-5).reverse().map(s=>{
       const st=(dashData.todayAtt||{})[s.id];
       const bd=st==='present'?'<span class="badge badge-success">حاضر</span>':st==='absent'?'<span class="badge badge-danger">غیرحاضر</span>':'<span class="badge badge-neutral">—</span>';
-      return '<div class="att-row"><div class="row-flex"><span class="avatar">'+escapeHtml(s.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))+'</span><div><div class="name">'+escapeHtml(s.name)+'</div><div class="sub">'+escapeHtml(s.klass||'')+'</div></div></div>'+bd+'</div>';
+      return '<div class="att-row"><div class="row-flex">'+studentAvatarHtml(s)+'<div><div class="name">'+escapeHtml(s.name)+'</div><div class="sub">'+escapeHtml(s.klass||'')+'</div></div></div>'+bd+'</div>';
     }).join('')+'</div>'}
     <div style="margin-top:12px"><button class="btn btn-outline btn-sm" data-nav="students">ټول وګورئ</button></div>
   </div>
@@ -1660,7 +1853,7 @@ function renderStudentsPage(){
     return `
     <tr class="${isSelected?'row-selected':''}">
       ${ui.selectMode ? `<td data-label=""><input type="checkbox" class="student-check" data-select="${s.id}" ${isSelected?'checked':''} /></td>` : ''}
-      <td data-label="نوم"><div style="font-weight:600">${escapeHtml(s.name)}</div><div class="muted">پلار: ${escapeHtml(s.father||'—')}</div></td>
+      <td data-label="نوم"><div class="row-flex">${studentAvatarHtml(s)}<div><div style="font-weight:600">${escapeHtml(s.name)}</div><div class="muted">پلار: ${escapeHtml(s.father||'—')}</div></div></div></td>
       <td data-label="ټولګی">${escapeHtml(s.klass||'—')}</td>
       <td data-label="میاشتنۍ فیس">${fmtNum(s.fee)} ؋</td>
       <td data-label="تلیفون">${escapeHtml(s.phone||'—')}</td>
@@ -1719,15 +1912,34 @@ function renderStudentsPage(){
 function renderStudentModal(){
   if(ui.editingId === undefined && !ui.showAddModal) return '';
   const editing = ui.editingId ? STATE.students.find(s=>s.id===ui.editingId) : null;
+  const curKlass = editing ? String(editing.klass||'') : '';
+  const klassOpts = classOptionsFor(STATE.students, curKlass);
+  const curPhoto = ui.pendingPhoto !== undefined ? ui.pendingPhoto : (editing && photoDataUrlOk(editing.photo) ? editing.photo : null);
   return `
   <div class="modal-overlay" id="student-modal-overlay">
     <div class="modal">
       <h2>${editing? 'د زده کوونکي سمول' : 'نوی زده کوونکی'}</h2>
       <form id="student-form">
+        <div class="field"><label>عکس (اختیاري)</label>
+          <div class="photo-field">
+            ${curPhoto ? `<img class="photo-preview" id="student-photo-preview" src="${escapeHtml(curPhoto)}" alt="" />` : `<span class="photo-preview photo-preview-empty" id="student-photo-preview">📸</span>`}
+            <div>
+              <input type="file" id="student-photo-input" accept="image/*" capture="environment" />
+              <div style="margin-top:6px;"><button type="button" class="btn btn-outline btn-sm" id="student-photo-remove" ${curPhoto?'':'style="display:none"'}>عکس لرې کول</button></div>
+            </div>
+          </div>
+        </div>
         <div class="field"><label>بشپړ نوم</label><input name="name" value="${editing?escapeHtml(editing.name):''}" required /></div>
         <div class="form-grid">
           <div class="field"><label>د پلار نوم</label><input name="father" value="${editing?escapeHtml(editing.father||''):''}" /></div>
-          <div class="field"><label>ټولګی / درجه</label><input name="klass" value="${editing?escapeHtml(editing.klass||''):''}" /></div>
+          <div class="field"><label>ټولګی / درجه</label>
+            <select name="klass" id="student-klass-select">
+              <option value="" ${!curKlass?'selected':''}>— ټولګی وټاکئ —</option>
+              ${klassOpts.map(k=>`<option value="${escapeHtml(k)}" ${curKlass===k?'selected':''}>${escapeHtml(k)}</option>`).join('')}
+              <option value="__other__">➕ بل / نوی ټولګی…</option>
+            </select>
+            <input name="klassOther" id="student-klass-other" placeholder="نوی ټولګی ولیکئ" style="display:none; margin-top:8px;" />
+          </div>
         </div>
         <div class="form-grid">
           <div class="field"><label>میاشتنۍ فیس (؋)</label><input name="fee" type="number" min="0" value="${editing?editing.fee:STATE.settings.defaultFee}" /></div>
@@ -1797,10 +2009,13 @@ function renderAttendancePage(){
     const status = rec[s.id];
     return `
     <div class="att-row">
-      <div><div class="name">${escapeHtml(s.name)}</div><div class="sub">${escapeHtml(s.klass||'')}</div></div>
-      <div class="toggle-group">
-        <button class="toggle-btn present ${status==='present'?'active':''}" data-att="${s.id}" data-status="present">حاضر</button>
-        <button class="toggle-btn absent ${status==='absent'?'active':''}" data-att="${s.id}" data-status="absent">غیرحاضر</button>
+      <div class="row-flex">${studentAvatarHtml(s)}<div><div class="name">${escapeHtml(s.name)}</div><div class="sub">${escapeHtml(s.klass||'')}</div></div></div>
+      <div class="absent-actions">
+        <div class="toggle-group">
+          <button class="toggle-btn present ${status==='present'?'active':''}" data-att="${s.id}" data-status="present">حاضر</button>
+          <button class="toggle-btn absent ${status==='absent'?'active':''}" data-att="${s.id}" data-status="absent">غیرحاضر</button>
+        </div>
+        ${status==='absent' && s.phone ? `<button class="btn btn-wa btn-sm" data-wa-absent="${s.id}" data-date="${ui.attDate}">💬 واټساپ</button>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -1842,7 +2057,7 @@ function renderFeesPage(){
     const isPaid = payInfo && payInfo.paid;
     return `
     <tr>
-      <td data-label="زده کوونکی"><div style="font-weight:600">${escapeHtml(s.name)}</div><div class="muted">${escapeHtml(s.klass||'')}</div></td>
+      <td data-label="زده کوونکی"><div class="row-flex">${studentAvatarHtml(s)}<div><div style="font-weight:600">${escapeHtml(s.name)}</div><div class="muted">${escapeHtml(s.klass||'')}</div></div></div></td>
       <td class="fee-total" data-label="میاشتنۍ فیس">${fmtNum(total)} ؋</td>
       <td data-label="حالت">${isPaid ? `<span class="badge badge-success">${ICONS.check} ورکړی شوی</span>` : `<span class="badge badge-danger">نه‌ورکړی</span>`}</td>
       <td data-label="">
@@ -1913,6 +2128,11 @@ function renderSettingsPage(){
       <button class="btn btn-primary" id="export-backup-btn">⬇️ بشپړ بیک اپ (JSON)</button>
       <button class="btn btn-outline" id="export-xlsx-btn">⬇️ د زده کوونکو لیست (Excel)</button>
     </div>
+    <div class="restore-box">
+      <h2>♻️ بیک اپ بېرته راوستل</h2>
+      <p class="muted">مخکې ډاونلوډ شوی بیک اپ فایل (JSON) وټاکئ. د ${curBranch.label} اوسني معلومات به بدل شي — پټنومونه نه بدلیږي.</p>
+      <input type="file" id="restore-backup-input" accept=".json,application/json" />
+    </div>
   </div>
   <div class="card">
     <h2>د ${curBranch.label} پټنوم بدلول</h2>
@@ -1945,17 +2165,60 @@ function bindShellEvents(){
 
   // students
   const addBtn = document.getElementById('add-student-btn');
-  if(addBtn) addBtn.addEventListener('click', ()=>{ ui.showAddModal=true; ui.editingId=null; render(); });
+  if(addBtn) addBtn.addEventListener('click', ()=>{ ui.showAddModal=true; ui.editingId=null; ui.pendingPhoto=undefined; render(); });
   document.querySelectorAll('[data-edit]').forEach(el=>{
-    el.addEventListener('click', ()=>{ ui.editingId = el.getAttribute('data-edit'); ui.showAddModal=true; render(); });
+    el.addEventListener('click', ()=>{ ui.editingId = el.getAttribute('data-edit'); ui.showAddModal=true; ui.pendingPhoto=undefined; render(); });
   });
   document.querySelectorAll('[data-del]').forEach(el=>{
     el.addEventListener('click', ()=> askDeleteStudent(el.getAttribute('data-del')));
   });
   const sf = document.getElementById('student-form');
   if(sf) sf.addEventListener('submit', submitStudent);
+  const klassSel = document.getElementById('student-klass-select');
+  const klassOther = document.getElementById('student-klass-other');
+  if(klassSel && klassOther) klassSel.addEventListener('change', ()=>{
+    klassOther.style.display = klassSel.value === '__other__' ? '' : 'none';
+    if(klassSel.value === '__other__') klassOther.focus();
+  });
+  const photoInput = document.getElementById('student-photo-input');
+  if(photoInput) photoInput.addEventListener('change', async ()=>{
+    const file = photoInput.files && photoInput.files[0];
+    if(!file) return;
+    try{
+      toast('عکس چمتو کیږي…');
+      const dataUrl = await compressStudentPhoto(file);
+      ui.pendingPhoto = dataUrl;
+      const prev = document.getElementById('student-photo-preview');
+      if(prev){
+        const img = document.createElement('img');
+        img.className = 'photo-preview'; img.id = 'student-photo-preview'; img.alt = ''; img.src = dataUrl;
+        prev.replaceWith(img);
+      }
+      const rm = document.getElementById('student-photo-remove');
+      if(rm) rm.style.display = '';
+      toast('عکس چمتو شو');
+    }catch(e){
+      photoInput.value = '';
+      toast(e && e.message === 'too-large' ? 'عکس ډېر لوی دی، بل عکس وټاکئ' : 'عکس ونه لوستل شو، بل عکس وټاکئ');
+    }
+  });
+  const photoRemove = document.getElementById('student-photo-remove');
+  if(photoRemove) photoRemove.addEventListener('click', ()=>{
+    ui.pendingPhoto = null;
+    const prev = document.getElementById('student-photo-preview');
+    if(prev){
+      const span = document.createElement('span');
+      span.className = 'photo-preview photo-preview-empty'; span.id = 'student-photo-preview'; span.textContent = '📸';
+      prev.replaceWith(span);
+    }
+    photoRemove.style.display = 'none';
+    if(photoInput) photoInput.value = '';
+  });
+  document.querySelectorAll('[data-wa-absent]').forEach(el=>{
+    el.addEventListener('click', ()=> openWhatsAppAbsent(el.getAttribute('data-wa-absent'), el.getAttribute('data-date')));
+  });
   const mc = document.getElementById('modal-cancel');
-  if(mc) mc.addEventListener('click', ()=>{ ui.editingId=undefined; ui.showAddModal=false; render(); });
+  if(mc) mc.addEventListener('click', ()=>{ ui.editingId=undefined; ui.showAddModal=false; ui.pendingPhoto=undefined; render(); });
   const cd = document.getElementById('confirm-del');
   if(cd) cd.addEventListener('click', confirmDeleteStudent);
   const cnd = document.getElementById('cancel-del');
@@ -2048,6 +2311,12 @@ function bindShellEvents(){
   if(backupBtn) backupBtn.addEventListener('click', exportBackupJSON);
   const xlsxBtn = document.getElementById('export-xlsx-btn');
   if(xlsxBtn) xlsxBtn.addEventListener('click', exportStudentsXLSX);
+  const restoreInput = document.getElementById('restore-backup-input');
+  if(restoreInput) restoreInput.addEventListener('change', async ()=>{
+    const file = restoreInput.files && restoreInput.files[0];
+    restoreInput.value = '';
+    await handleRestoreFile(file);
+  });
   bindPwToggles();
 }
 
@@ -2125,7 +2394,7 @@ t(1.5,'font-size:14px;color:#94a3b8;letter-spacing:1px;margin-top:4px','Welcome 
 t(1.7,'font-size:25px;font-weight:800;color:#fff','Waqar<span style="color:#67e8f9">Design</span> Madrasa')+
 t(2.0,'margin-top:10px;font-size:30px;font-weight:800;letter-spacing:6px;background:linear-gradient(90deg,#60a5fa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent',b.icon+' '+w)+
 t(2.3,'font-family:Amiri,serif;font-size:19px;color:#e2e8f0;margin-top:8px;text-align:center;padding:0 16px',b.label+' — '+b.teacher)+'</div>');};})();</script>
-<script>(function(){var BUILD="2026-12-15-whatsapp-receipts-reports",shown=false;
+<script>(function(){var BUILD="2026-12-15-photos-restore",shown=false;
 function wipe(){var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));
 if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));
 Promise.all(p).catch(function(){}).then(function(){location.reload()});}

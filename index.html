@@ -137,6 +137,9 @@
     transition:border-color .15s;
   }
   .field input:focus, .field select:focus{ border-color:var(--gold-500); }
+  .pw-wrap{ position:relative; }
+  .pw-wrap input{ padding-inline-end:46px; }
+  .pw-eye{ position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:18px; line-height:1; padding:6px; }
   .btn{
     display:inline-flex;
     align-items:center;
@@ -765,14 +768,63 @@ async function boot(){
 }
 
 /* ======================= auth ======================= */
+/* ======================= password hashing =======================
+   Branch passwords are stored as salted SHA-256 records:
+   { v:1, algo:'sha256', salt:'<hex>', hash:'<hex>' }
+   Legacy plain-text strings are still accepted at login and are
+   migrated to a hash record on first successful login, so nobody
+   is locked out. If Web Crypto is unavailable (non-secure context)
+   we fall back to the legacy plain comparison/storage. */
+function pwCryptoAvailable(){
+  return !!(window.crypto && crypto.subtle && crypto.subtle.digest && crypto.getRandomValues);
+}
+function bytesToHex(bytes){
+  return Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function hashPassword(pw, saltHex){
+  const data = new TextEncoder().encode(saltHex + ':' + pw);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return bytesToHex(new Uint8Array(digest));
+}
+async function makePasswordRecord(pw){
+  if(!pwCryptoAvailable()) return pw; // fail safe: legacy storage
+  const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+  return { v:1, algo:'sha256', salt:salt, hash: await hashPassword(pw, salt) };
+}
+function isHashedPassword(stored){
+  return !!(stored && typeof stored === 'object' && stored.v === 1 && stored.algo === 'sha256' && stored.salt && stored.hash);
+}
+async function verifyPassword(pw, stored){
+  if(isHashedPassword(stored)){
+    if(!pwCryptoAvailable()) return false;
+    try{ return (await hashPassword(pw, stored.salt)) === stored.hash; }catch(e){ return false; }
+  }
+  return pw === stored; // legacy plain text
+}
+function bindPwToggles(){
+  document.querySelectorAll('[data-pw-toggle]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const input = btn.parentElement.querySelector('input');
+      if(!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁️';
+      input.focus();
+    });
+  });
+}
+function pwInputHtml(attrs){
+  return `<div class="pw-wrap"><input ${attrs} /><button type="button" class="pw-eye" data-pw-toggle aria-label="پټنوم ښودل یا پټول">👁️</button></div>`;
+}
+
 async function doSetup(pwMorning, pwMorning2, pwEvening, pwEvening2, schoolName, defaultFee){
-  if(pwMorning.length < 4 || pwEvening.length < 4){ return showAuthErr('هره پټنوم باید لږ تر لږه ۴ توري ولري'); }
+  if(pwMorning.length < 8 || pwEvening.length < 8){ return showAuthErr('هره پټنوم باید لږ تر لږه ۸ توري ولري'); }
   if(pwMorning !== pwMorning2){ return showAuthErr('د سهار مدرسې پټنومونه سره برابر نه دي'); }
   if(pwEvening !== pwEvening2){ return showAuthErr('د ماښام مدرسې پټنومونه سره برابر نه دي'); }
   const settings = {
     schoolName: schoolName || 'عثمان بن عفان رضی الله عنه',
     defaultFee: Number(defaultFee) || 500,
-    passwords: { morning: pwMorning, evening: pwEvening }
+    passwords: { morning: await makePasswordRecord(pwMorning), evening: await makePasswordRecord(pwEvening) }
   };
   const ok = await storeSet('settings', settings);
   if(!ok){ return showAuthErr('ستونزه رامنځته شوه، بیا هڅه وکړئ'); }
@@ -802,7 +854,14 @@ async function ensureBranchPasswords(){
 async function doLogin(branchId, pw){
   if(!STATE.settings) return;
   await ensureBranchPasswords();
-  if(pw === STATE.settings.passwords[branchId]){
+  const storedPw = STATE.settings.passwords[branchId];
+  if(await verifyPassword(pw, storedPw)){
+    if(!isHashedPassword(storedPw) && pwCryptoAvailable()){
+      try{
+        STATE.settings.passwords[branchId] = await makePasswordRecord(pw);
+        await storeSet('settings', STATE.settings);
+      }catch(e){ /* migration is best-effort; login already succeeded */ }
+    }
     STATE.branch = branchId;
     try{ localStorage.setItem('madrasa_usman_branch_pref', branchId); }catch(e){}
     STATE.authed = true;
@@ -978,14 +1037,14 @@ function updateSettings(e){
   toast('تنظیمات خوندي شول');
   storeSet('settings', STATE.settings); // persists in the background
 }
-function changePassword(e){
+async function changePassword(e){
   e.preventDefault();
   const f = e.target;
   const cur = f.current.value, np = f.newpw.value, np2 = f.newpw2.value;
-  if(cur !== STATE.settings.passwords[STATE.branch]){ toast('اوسنی پټنوم سم نه دی'); return; }
-  if(np.length < 4){ toast('نوی پټنوم باید ۴ توري ولري'); return; }
+  if(!(await verifyPassword(cur, STATE.settings.passwords[STATE.branch]))){ toast('اوسنی پټنوم سم نه دی'); return; }
+  if(np.length < 8){ toast('نوی پټنوم باید لږ تر لږه ۸ توري ولري'); return; }
   if(np !== np2){ toast('نوي پټنومونه سره برابر نه دي'); return; }
-  STATE.settings.passwords[STATE.branch] = np;
+  STATE.settings.passwords[STATE.branch] = await makePasswordRecord(np);
   f.reset();
   toast('د ' + BRANCHES[STATE.branch].label + ' پټنوم بدل شو');
   storeSet('settings', STATE.settings); // persists in the background
@@ -1025,13 +1084,89 @@ async function exportBackupJSON(){
     toast('بیک اپ ډاونلوډ شو');
   }catch(e){ toast('بیک اپ جوړ نه شو، بیا هڅه وکړئ'); }
 }
-function exportStudentsCSV(){
-  const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
-  const lines = [['نوم','د پلار نوم','ټولګی','میاشتنۍ فیس','تلیفون'].map(esc).join(',')];
-  STATE.students.forEach(s=> lines.push([s.name, s.father||'', s.klass||'', s.fee, s.phone||''].map(esc).join(',')));
-  downloadFile('madrasa-students-' + STATE.branch + '-' + todayStr() + '.csv',
-    '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8');
-  toast('د زده کوونکو لیست ډاونلوډ شو');
+/* ---- minimal XLSX writer (stored ZIP + SpreadsheetML, no CDN) ---- */
+const CRC_TABLE = (()=>{ const t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(bytes){
+  let c = 0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c>>>8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files){
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  const u16 = v => [v & 0xFF, (v>>>8) & 0xFF];
+  const u32 = v => [v & 0xFF, (v>>>8) & 0xFF, (v>>>16) & 0xFF, (v>>>24) & 0xFF];
+  files.forEach(f=>{
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const local = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21),
+      u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+    chunks.push(new Uint8Array(local), name, data);
+    central.push([[].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21),
+      u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0),
+      u32(0), u32(offset)), name]);
+    offset += local.length + name.length + data.length;
+  });
+  let centralSize = 0;
+  central.forEach(parts=>{ parts.forEach(part=>{ const b = part instanceof Uint8Array ? part : new Uint8Array(part); chunks.push(b); centralSize += b.length; }); });
+  const end = [].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+    u32(centralSize), u32(offset), u16(0));
+  chunks.push(new Uint8Array(end));
+  const total = chunks.reduce((a,c)=>a+c.length,0), out = new Uint8Array(total);
+  let pos = 0; chunks.forEach(c=>{ out.set(c,pos); pos += c.length; });
+  return out;
+}
+function xmlEsc(v){
+  return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function buildStudentsXlsx(students){
+  const headers = ['نوم','د پلار نوم','ټولګی','میاشتنۍ فیس','تلیفون'];
+  const colLetter = i => String.fromCharCode(65+i);
+  const textCell = (r,c,v,style)=>`<c r="${colLetter(c)}${r}" t="inlineStr"${style?' s="'+style+'"':''}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  let rows = '<row r="1">' + headers.map((h,i)=>textCell(1,i,h,1)).join('') + '</row>';
+  students.forEach((st,idx)=>{
+    const r = idx+2, fee = Number(st.fee);
+    rows += `<row r="${r}">` + textCell(r,0,st.name||'') + textCell(r,1,st.father||'') +
+      textCell(r,2,st.klass||'') +
+      (isFinite(fee) && st.fee!=='' && st.fee!=null ? `<c r="D${r}"><v>${fee}</v></c>` : textCell(r,3,st.fee==null?'':st.fee)) +
+      textCell(r,4,st.phone||'') + '</row>';
+  });
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"/></sheetViews>' +
+    '<cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="2" width="24" customWidth="1"/>' +
+    '<col min="3" max="3" width="16" customWidth="1"/><col min="4" max="4" width="18" customWidth="1"/>' +
+    '<col min="5" max="5" width="20" customWidth="1"/></cols>' +
+    '<sheetData>' + rows + '</sheetData></worksheet>';
+  const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF14532D"/></patternFill></fill></fills>' +
+    '<borders count="1"><border/></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  return zipStore([
+    {name:'[Content_Types].xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {name:'_rels/.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="زده کوونکي" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'xl/worksheets/sheet1.xml', data:sheet},
+    {name:'xl/styles.xml', data:styles}
+  ]);
+}
+function exportStudentsXLSX(){
+  try{
+    downloadFile('madrasa-students-' + STATE.branch + '-' + todayStr() + '.xlsx',
+      buildStudentsXlsx(STATE.students),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast('د زده کوونکو Excel فایل ډاونلوډ شو');
+  }catch(e){ toast('Excel فایل جوړ نه شو، بیا هڅه وکړئ'); }
 }
 
 /* ======================= navigation ======================= */
@@ -1091,20 +1226,20 @@ function renderSetup(){
         <div style="margin:18px 0 10px; font-weight:700; color:var(--green-900); font-size:13.5px;">🌅 د سهار مدرسې پټنوم (قاري صاحب ساجد)</div>
         <div class="field">
           <label>پټنوم</label>
-          <input name="pwM" type="password" placeholder="لږ تر لږه ۴ توري" autocomplete="new-password" />
+          ${pwInputHtml('name="pwM" type="password" placeholder="لږ تر لږه ۸ توري" autocomplete="new-password"')}
         </div>
         <div class="field">
           <label>پټنوم بیا ولیکئ</label>
-          <input name="pwM2" type="password" autocomplete="new-password" />
+          ${pwInputHtml('name="pwM2" type="password" autocomplete="new-password"')}
         </div>
         <div style="margin:18px 0 10px; font-weight:700; color:var(--green-900); font-size:13.5px;">🌙 د ماښام مدرسې پټنوم (قاري صاحب اظهار الحق عمري)</div>
         <div class="field">
           <label>پټنوم</label>
-          <input name="pwE" type="password" placeholder="لږ تر لږه ۴ توري" autocomplete="new-password" />
+          ${pwInputHtml('name="pwE" type="password" placeholder="لږ تر لږه ۸ توري" autocomplete="new-password"')}
         </div>
         <div class="field">
           <label>پټنوم بیا ولیکئ</label>
-          <input name="pwE2" type="password" autocomplete="new-password" />
+          ${pwInputHtml('name="pwE2" type="password" autocomplete="new-password"')}
         </div>
         <button type="submit" class="btn btn-gold btn-block">پیل کول</button>
       </form>
@@ -1143,7 +1278,7 @@ function renderLogin(){
       <form id="login-form">
         <div class="field">
           <label>پټنوم</label>
-          <input name="pw" type="password" autocomplete="current-password" autofocus />
+          ${pwInputHtml('name="pw" type="password" autocomplete="current-password" autofocus')}
         </div>
         <button type="submit" class="btn btn-primary btn-block">ننوتل</button>
         <button type="button" class="btn btn-outline btn-block" id="back-to-branch-pick" style="margin-top:10px;">🔙 بله مدرسه غوره کړئ</button>
@@ -1153,6 +1288,7 @@ function renderLogin(){
 }
 
 function bindAuthEvents(){
+  bindPwToggles();
   const sf = document.getElementById('setup-form');
   if(sf){
     sf.addEventListener('submit', (e)=>{
@@ -1617,16 +1753,16 @@ function renderSettingsPage(){
     <p class="muted">د ${curBranch.label} ټول معلومات (زده کوونکي، حاضري، فیس) په یوه فایل کې ډاونلوډ کړئ. پټنومونه پکې نشته.</p>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button class="btn btn-primary" id="export-backup-btn">⬇️ بشپړ بیک اپ (JSON)</button>
-      <button class="btn btn-outline" id="export-csv-btn">⬇️ د زده کوونکو لیست (Excel/CSV)</button>
+      <button class="btn btn-outline" id="export-xlsx-btn">⬇️ د زده کوونکو لیست (Excel)</button>
     </div>
   </div>
   <div class="card">
     <h2>د ${curBranch.label} پټنوم بدلول</h2>
     <form id="password-form">
-      <div class="field"><label>اوسنی پټنوم</label><input name="current" type="password" /></div>
+      <div class="field"><label>اوسنی پټنوم</label>${pwInputHtml('name="current" type="password" autocomplete="current-password"')}</div>
       <div class="form-grid">
-        <div class="field"><label>نوی پټنوم</label><input name="newpw" type="password" /></div>
-        <div class="field"><label>نوی پټنوم بیا ولیکئ</label><input name="newpw2" type="password" /></div>
+        <div class="field"><label>نوی پټنوم (لږ تر لږه ۸ توري)</label>${pwInputHtml('name="newpw" type="password" autocomplete="new-password"')}</div>
+        <div class="field"><label>نوی پټنوم بیا ولیکئ</label>${pwInputHtml('name="newpw2" type="password" autocomplete="new-password"')}</div>
       </div>
       <button class="btn btn-gold" type="submit">پټنوم بدلول</button>
     </form>
@@ -1740,8 +1876,9 @@ function bindShellEvents(){
   if(pwF) pwF.addEventListener('submit', changePassword);
   const backupBtn = document.getElementById('export-backup-btn');
   if(backupBtn) backupBtn.addEventListener('click', exportBackupJSON);
-  const csvBtn = document.getElementById('export-csv-btn');
-  if(csvBtn) csvBtn.addEventListener('click', exportStudentsCSV);
+  const xlsxBtn = document.getElementById('export-xlsx-btn');
+  if(xlsxBtn) xlsxBtn.addEventListener('click', exportStudentsXLSX);
+  bindPwToggles();
 }
 
 /* ===== pull down to refresh (shows the splash again) ===== */
@@ -1818,7 +1955,7 @@ t(1.5,'font-size:14px;color:#94a3b8;letter-spacing:1px;margin-top:4px','Welcome 
 t(1.7,'font-size:25px;font-weight:800;color:#fff','Waqar<span style="color:#67e8f9">Design</span> Madrasa')+
 t(2.0,'margin-top:10px;font-size:30px;font-weight:800;letter-spacing:6px;background:linear-gradient(90deg,#60a5fa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent',b.icon+' '+w)+
 t(2.3,'font-family:Amiri,serif;font-size:19px;color:#e2e8f0;margin-top:8px;text-align:center;padding:0 16px',b.label+' — '+b.teacher)+'</div>');};})();</script>
-<script>(function(){var BUILD="2026-12-15-search-backup",shown=false;
+<script>(function(){var BUILD="2026-12-15-excel-password",shown=false;
 function wipe(){var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));
 if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));
 Promise.all(p).catch(function(){}).then(function(){location.reload()});}
